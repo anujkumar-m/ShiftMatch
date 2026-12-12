@@ -1,0 +1,43 @@
+import env from './config/env.js'
+import { connectDB, disconnectDB } from './config/db.js'
+import app from './app.js'
+
+let server
+
+async function startServer() {
+  try {
+    await connectDB()
+  } catch (error) {
+    if (env.NODE_ENV === 'production') {
+      console.error('Exiting due to database connection failure in production.')
+      process.exit(1)
+    }
+    console.warn('Starting server without an active MongoDB connection in development mode.')
+  }
+
+  server = app.listen(env.PORT, () => {
+    console.info(`ShiftMatch backend listening on port ${env.PORT} (${env.NODE_ENV})`)
+  })
+}
+
+async function shutdown(signal) {
+  console.info(`Received ${signal}. Shutting down gracefully...`)
+  if (server) {
+    server.close(async () => {
+      await disconnectDB()
+      process.exit(0)
+    })
+  } else {
+    await disconnectDB()
+    process.exit(0)
+  }
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+
+process.on('unhandledRejection', reason => {
+  console.error('Unhandled promise rejection:', reason)
+})
+
+startServer()

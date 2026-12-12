@@ -1,0 +1,48 @@
+import dotenv from 'dotenv'
+import { z } from 'zod'
+
+dotenv.config()
+
+const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(5000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  MONGODB_URI: z.string().optional().default(''),
+  JWT_ACCESS_SECRET: z.string().optional().default(''),
+  JWT_REFRESH_SECRET: z.string().optional().default(''),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform(val => val === 'true'),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  EMAIL_HOST: z.string().optional().default(''),
+  EMAIL_PORT: z.string().optional().default(''),
+  EMAIL_USER: z.string().optional().default(''),
+  EMAIL_PASSWORD: z.string().optional().default(''),
+  EMAIL_FROM: z.string().optional().default(''),
+})
+
+const parsed = envSchema.safeParse(process.env)
+
+if (!parsed.success) {
+  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors)
+  process.exit(1)
+}
+
+const env = parsed.data
+
+if (env.NODE_ENV === 'production') {
+  const requiredInProd = ['MONGODB_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']
+  const missing = requiredInProd.filter(key => !env[key] || !env[key].trim())
+  if (missing.length > 0) {
+    console.error(`Missing required production environment variables: ${missing.join(', ')}`)
+    process.exit(1)
+  }
+}
+
+export default env

@@ -1,0 +1,17 @@
+import { z } from 'zod'
+import { ALL_VERIFICATION_STATUSES, VERIFICATION_LEVELS } from '../constants/profiles.js'
+
+export const submitVerificationSchema = z.object({
+  body: z.object({
+    verificationType: z.enum(VERIFICATION_LEVELS),
+    documentTitle: z.string().trim().min(1).max(120).optional().default('Supporting evidence'),
+    employerProfileId: z.string().trim().optional(),
+  }),
+})
+
+export const reviewVerificationSchema = z.object({
+  body: z.object({
+    status: z.enum(ALL_VERIFICATION_STATUSES),
+    reviewComments: z.string().trim().max(1000).optional().default(''),
+  }),
+})
