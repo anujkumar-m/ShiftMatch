@@ -185,6 +185,7 @@ export function Logo({ light = false, to = '/' }) {
 
 export function Sidebar() {
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const { user, roles, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -218,9 +219,22 @@ export function Sidebar() {
 
       {open && <div className="sidebar-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
 
-      <aside className={`app-sidebar ${open ? 'open' : ''}`} aria-label="Sidebar navigation">
+      <aside
+        className={`app-sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}
+        aria-label="Sidebar navigation"
+      >
         <div className="app-sidebar-head">
-          <Logo to={homeTo} />
+          {!collapsed && <Logo to={homeTo} />}
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed(c => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <Icons.Menu size={18} />
+          </button>
         </div>
 
         {isAuthenticated && (
@@ -252,6 +266,7 @@ export function Sidebar() {
                   key={item.to}
                   to={item.to}
                   end={Boolean(item.end)}
+                  title={item.label}
                   className={({ isActive }) => (isActive || isDashboardActive ? 'active' : '')}
                 >
                   <Icon size={17} />
@@ -289,16 +304,17 @@ export function Sidebar() {
           {isAuthenticated ? (
             <>
               {roles.length > 1 && (
-                <Link className="button secondary app-sidebar-btn" to="/choose-role">
-                  <Icons.Repeat size={16} /> Switch Role
+                <Link className="button secondary app-sidebar-btn" to="/choose-role" title="Switch Role">
+                  <Icons.Repeat size={16} /> <span>Switch Role</span>
                 </Link>
               )}
               <button
                 type="button"
                 className="button secondary app-sidebar-btn"
                 onClick={handleLogout}
+                title="Log out"
               >
-                <Icons.LogOut size={16} /> Log out
+                <Icons.LogOut size={16} /> <span>Log out</span>
               </button>
             </>
           ) : (
