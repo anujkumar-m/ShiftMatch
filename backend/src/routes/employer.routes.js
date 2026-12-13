@@ -1,6 +1,12 @@
 import { Router } from 'express'
 import { ROLES } from '../constants/roles.js'
+import * as applicationController from '../controllers/application.controller.js'
+import * as attendanceController from '../controllers/attendance.controller.js'
 import * as employerController from '../controllers/employer.controller.js'
+import * as interviewController from '../controllers/interview.controller.js'
+import * as paymentController from '../controllers/payment.controller.js'
+import * as reviewController from '../controllers/review.controller.js'
+import * as shiftController from '../controllers/shift.controller.js'
 import {
   authenticate,
   authorizeRoles,
@@ -35,6 +41,12 @@ router.post(
   validate(uploadEmployerDocumentSchema),
   employerController.uploadDocument
 )
+router.get('/me/applications', ...requireEmployer, applicationController.getEmployerApplications)
+router.get('/me/interviews', ...requireEmployer, interviewController.getEmployerInterviews)
+router.get('/me/shifts', ...requireEmployer, shiftController.getEmployerShifts)
+router.get('/me/attendance', ...requireEmployer, attendanceController.getEmployerAttendance)
+router.get('/me/payments', ...requireEmployer, paymentController.getEmployerPayments)
+router.get('/me/reviews', ...requireEmployer, reviewController.getMyReviews)
 
 // Public employer profile and job listing endpoints
 router.get('/:id', employerController.getPublicProfile)

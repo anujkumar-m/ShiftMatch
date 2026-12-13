@@ -5,9 +5,11 @@ import {
   VERIFICATION_STATUSES,
 } from '../constants/profiles.js'
 import { ROLES } from '../constants/roles.js'
+import { NOTIFICATION_TYPES } from '../constants/engagement.js'
 import EmployerProfile from '../models/employerProfile.model.js'
 import Verification from '../models/verification.model.js'
 import ApiError from '../utils/ApiError.js'
+import { createNotification } from './notification.service.js'
 import { storeFile } from './storage.service.js'
 
 export async function submitVerificationRequest(user, file, payload) {
@@ -122,6 +124,15 @@ export async function reviewVerificationByAdmin(id, adminUser, { status, reviewC
       await employerProfile.save()
     }
   }
+
+  await createNotification({
+    userId: verification.user,
+    type: NOTIFICATION_TYPES.VERIFICATION_UPDATE,
+    title: `Verification ${status}`,
+    message: `Your TrustShield verification request (${verification.verificationType}) is now ${status}.`,
+    relatedResource: { resourceType: 'Verification', resourceId: String(verification._id) },
+    dedupeKey: `verification:${verification._id}:${status}`,
+  })
 
   return verification.toSafeObject()
 }

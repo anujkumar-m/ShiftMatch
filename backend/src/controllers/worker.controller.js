@@ -1,4 +1,5 @@
 import HTTP_STATUS from '../constants/httpStatus.js'
+import * as bookmarkService from '../services/bookmark.service.js'
 import * as workerService from '../services/worker.service.js'
 import { sendSuccess } from '../utils/apiResponse.js'
 import asyncHandler from '../utils/asyncHandler.js'
@@ -72,5 +73,14 @@ export const deleteDocument = asyncHandler(async (req, res) => {
     statusCode: HTTP_STATUS.OK,
     message: 'Document removed',
     data: { profile },
+  })
+})
+
+export const getMyBookmarks = asyncHandler(async (req, res) => {
+  const result = await bookmarkService.listWorkerBookmarks(req.user._id, req.query)
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Bookmarked jobs retrieved',
+    data: result,
   })
 })

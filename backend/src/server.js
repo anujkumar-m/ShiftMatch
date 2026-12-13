@@ -1,6 +1,8 @@
+import http from 'node:http'
 import env from './config/env.js'
 import { connectDB, disconnectDB } from './config/db.js'
 import app from './app.js'
+import { initSocketIO } from './sockets/index.js'
 
 let server
 
@@ -15,7 +17,10 @@ async function startServer() {
     console.warn('Starting server without an active MongoDB connection in development mode.')
   }
 
-  server = app.listen(env.PORT, () => {
+  server = http.createServer(app)
+  initSocketIO(server)
+
+  server.listen(env.PORT, () => {
     console.info(`ShiftMatch backend listening on port ${env.PORT} (${env.NODE_ENV})`)
   })
 }

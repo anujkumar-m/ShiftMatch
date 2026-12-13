@@ -1,7 +1,9 @@
 import mongoose from 'mongoose'
 import HTTP_STATUS from '../constants/httpStatus.js'
 import EmployerProfile from '../models/employerProfile.model.js'
+import Job from '../models/job.model.js'
 import ApiError from '../utils/ApiError.js'
+import { buildPublicVisibilityFilter } from './job.service.js'
 import { storeFile } from './storage.service.js'
 
 export async function createEmployerProfile(userId, payload) {
@@ -138,10 +140,16 @@ export async function getEmployerPublicJobs(id) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Employer profile not found')
   }
 
-  // Job postings collection will be populated in Stage 4
+  const jobs = await Job.find({
+    employerProfile: profile._id,
+    ...buildPublicVisibilityFilter(),
+  })
+    .populate('category', 'name slug')
+    .sort({ createdAt: -1 })
+
   return {
     employerId: String(profile._id),
     employerName: profile.employerName,
-    jobs: [],
+    jobs: jobs.map(j => j.toSafeObject()),
   }
 }
