@@ -13,6 +13,7 @@ import {
   SearchX,
 } from 'lucide-react'
 import { JobCard } from '../components/Marketplace'
+import CascadingLocationSelector from '../components/CascadingLocationSelector'
 import { JobsGridSkeleton, Spinner } from '../components/workspace/Skeleton'
 import { getJobs, isExampleMode } from '../services/api'
 import { distanceInKm, findLocation, getJobCoordinates } from '../services/location'
@@ -45,6 +46,9 @@ export default function JobsPage() {
   const [savedIds, setSavedIds] = useState(readSavedIds)
   const [geoCoords, setGeoCoords] = useState(null)
   const [geoLoading, setGeoLoading] = useState(false)
+  const [locState, setLocState] = useState('')
+  const [locDistrict, setLocDistrict] = useState('')
+  const [locCityPin, setLocCityPin] = useState('')
 
   const q = params.get('q') || ''
   const location = (params.get('location') || '').trim()
@@ -204,18 +208,23 @@ export default function JobsPage() {
             />
           </label>
 
-          <label className="jd-input-box jd-location-input">
-            <MapPin size={17} />
-            <span className="sr-only">City or area</span>
-            <input
-              value={location}
-              onChange={e => {
+          <CascadingLocationSelector
+            compact
+            stateValue={locState}
+            districtValue={locDistrict}
+            cityOrPincodeValue={locCityPin}
+            onChange={loc => {
+              setLocState(loc.state || '')
+              setLocDistrict(loc.district || '')
+              setLocCityPin(loc.city || loc.pincode || '')
+              if (loc.latitude != null && loc.longitude != null) {
+                setGeoCoords({ latitude: loc.latitude, longitude: loc.longitude })
+              } else {
                 setGeoCoords(null)
-                update('location', e.target.value)
-              }}
-              placeholder="City or area (e.g. Mumbai)"
-            />
-          </label>
+              }
+              update('location', loc.city || loc.district || loc.state || '')
+            }}
+          />
 
           <label className="jd-select-box">
             <span>Radius</span>

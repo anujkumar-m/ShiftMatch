@@ -3,7 +3,7 @@ import useSWR from 'swr'
 import { Link, useParams } from 'react-router-dom'
 import * as Icons from 'lucide-react'
 import { CategoryGrid, SectionHeading } from '../components/Marketplace'
-import { api, getJob } from '../services/api'
+import { api, getApiErrorMessage, getJob } from '../services/api'
 import JobDetailExtras from '../components/JobDetailExtras'
 import { useAuth } from '../context/AuthContext'
 import { getHomeRouteForRoles } from '../routes/ProtectedRoute'
@@ -170,6 +170,14 @@ export function JobDetails() {
   const [applied, setApplied] = useState(false)
 
   const { data: jobData, error, isLoading } = useSWR(['job', id], ([, jobId]) => getJob(jobId))
+  const { data: workerProfile } = useSWR(
+    isWorker ? 'worker-profile-gate' : null,
+    async () => (await api.get('/api/workers/me')).data?.data?.profile || null,
+    { shouldRetryOnError: false }
+  )
+  const isProfileComplete = Boolean(
+    workerProfile?.headline?.trim() && workerProfile?.description?.trim()
+  )
   const state = { job: jobData, error, loading: isLoading }
 
   if (state.loading) return <div className="container section">Loading job details...</div>
@@ -197,7 +205,7 @@ export function JobDetails() {
       setApplied(true)
       setApplyStatus('Application submitted successfully!')
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Unable to submit application.'
+      const msg = getApiErrorMessage(err, 'Unable to submit application.')
       if (err?.response?.status === 409) setApplied(true)
       setApplyStatus(msg)
     } finally {
@@ -247,7 +255,15 @@ export function JobDetails() {
           </div>
           <JobDetailExtras job={job} />
           <div className="detail-action" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
-            {isWorker && !applied && (
+            {isWorker && workerProfile && !isProfileComplete && (
+              <div className="ws-note" style={{ margin: 0 }}>
+                Complete your worker profile (headline and description) before applying for jobs.{' '}
+                <Link to="/workspace/worker/my-profile" style={{ fontWeight: 700, textDecoration: 'underline' }}>
+                  Complete profile now
+                </Link>
+              </div>
+            )}
+            {isWorker && !applied && isProfileComplete && (
               <input
                 type="text"
                 value={applyMessage}
@@ -264,7 +280,7 @@ export function JobDetails() {
                     type="button"
                     className="button primary"
                     onClick={handleApply}
-                    disabled={applying || applied}
+                    disabled={applying || applied || (workerProfile && !isProfileComplete)}
                   >
                     {applied ? 'Applied' : applying ? 'Applying...' : 'Apply now'}{' '}
                     <Icons.ArrowRight size={16} />

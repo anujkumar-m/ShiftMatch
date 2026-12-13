@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import useSWR from 'swr'
-import { api } from '../../services/api'
+import { api, getApiErrorMessage } from '../../services/api'
 import { fetchCategories } from '../../services/workspaceService'
+import CascadingLocationSelector from '../CascadingLocationSelector'
 import { Dialog } from './Dialogs'
 
 export { default as AvailabilityForm } from './AvailabilityEditor'
@@ -76,7 +78,7 @@ export function ProfileForm({ role }) {
       }
       setStatusMessage('Profile saved successfully.')
     } catch (err) {
-      setStatusMessage(err?.response?.data?.message || 'Unable to save profile.')
+      setStatusMessage(getApiErrorMessage(err, 'Unable to save profile.'))
     } finally {
       setSaving(false)
     }
@@ -184,6 +186,11 @@ export function ProfileForm({ role }) {
 
 export function PostJobForm() {
   const [category, setCategory] = useState('')
+  const [stateName, setStateName] = useState('')
+  const [districtName, setDistrictName] = useState('')
+  const [cityOrPin, setCityOrPin] = useState('')
+  const [pincode, setPincode] = useState('')
+  const [coords, setCoords] = useState(null)
   const [preview, setPreview] = useState(null)
   const [validation, setValidation] = useState('')
   const [saving, setSaving] = useState(false)
@@ -191,6 +198,53 @@ export function PostJobForm() {
   const { data: categories = [] } = useSWR('ws-categories', fetchCategories, {
     shouldRetryOnError: false,
   })
+
+  const { data: employerProfile, isLoading: checkingEmployer } = useSWR(
+    'emp-verification-gate',
+    async () => {
+      try {
+        const res = await api.get('/api/employers/me')
+        return res.data?.data?.profile || null
+      } catch {
+        return null
+      }
+    },
+    { shouldRetryOnError: false }
+  )
+
+  const verifiedBadges = [
+    'contact_verified',
+    'identity_verified',
+    'business_evidence_reviewed',
+    'enhanced_verified',
+  ]
+  const isVerifiedEmployer = Boolean(
+    employerProfile && verifiedBadges.includes(employerProfile.verificationStatus)
+  )
+
+  if (!checkingEmployer && !isVerifiedEmployer) {
+    return (
+      <div className="ws-panel ws-form-section">
+        <div className="eyebrow">VERIFICATION REQUIRED</div>
+        <h2>Complete TrustShield verification before posting jobs</h2>
+        <p style={{ color: '#64748b', margin: '10px 0 18px' }}>
+          {employerProfile
+            ? `Your current verification status is "${employerProfile.verificationStatus}". Submit supporting evidence and wait for administrator approval before publishing job listings.`
+            : 'Create your Business Profile first, then submit TrustShield verification evidence before posting jobs.'}
+        </p>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {!employerProfile && (
+            <Link className="button primary" to="/workspace/employer/business-profile">
+              Complete Business Profile
+            </Link>
+          )}
+          <Link className="button primary" to="/workspace/employer/verification">
+            Complete Verification
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   function validSchedule(form) {
     const values = new FormData(form)
@@ -219,17 +273,24 @@ export function PostJobForm() {
         paymentAmount: Number(values.get('pay') || 0),
         paymentType: String(values.get('paymentType') || 'day'),
         location: {
-          city: String(values.get('city') || ''),
-          state: String(values.get('state') || ''),
-          label: [values.get('city'), values.get('state')].filter(Boolean).join(', '),
+          city: cityOrPin || String(values.get('city') || ''),
+          state: stateName || String(values.get('state') || ''),
+          label: [cityOrPin, districtName, stateName].filter(Boolean).join(', '),
+          address: pincode ? `Pincode: ${pincode}` : '',
         },
+        ...(coords ? { coordinates: coords } : {}),
         status,
       })
       form.reset()
       setCategory('')
+      setStateName('')
+      setDistrictName('')
+      setCityOrPin('')
+      setPincode('')
+      setCoords(null)
       setValidation(status === 'draft' ? 'Job saved as draft.' : 'Job published successfully.')
     } catch (err) {
-      setValidation(err?.response?.data?.message || 'Unable to save job.')
+      setValidation(getApiErrorMessage(err, 'Unable to save job.'))
     } finally {
       setSaving(false)
     }
@@ -315,13 +376,23 @@ export function PostJobForm() {
         </Field>
       </FormSection>
 
-      <FormSection title="Location and schedule">
-        <Field label="City">
-          <input name="city" required placeholder="Enter city" />
-        </Field>
-        <Field label="State">
-          <input name="state" placeholder="Enter state" />
-        </Field>
+      <FormSection title="Location and schedule" text="First select State, then District, then City or Pincode.">
+        <CascadingLocationSelector
+          stateValue={stateName}
+          districtValue={districtName}
+          cityOrPincodeValue={cityOrPin || pincode}
+          onChange={loc => {
+            setStateName(loc.state || '')
+            setDistrictName(loc.district || '')
+            setCityOrPin(loc.city || loc.pincode || '')
+            setPincode(loc.pincode || '')
+            if (loc.latitude != null && loc.longitude != null) {
+              setCoords({ latitude: loc.latitude, longitude: loc.longitude })
+            } else {
+              setCoords(null)
+            }
+          }}
+        />
         <Field label="Start date">
           <input name="startDate" type="date" />
         </Field>

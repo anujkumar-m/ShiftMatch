@@ -10,7 +10,7 @@ import {
   UserCheck,
   XCircle,
 } from 'lucide-react'
-import { api } from '../../services/api'
+import { api, getApiErrorMessage } from '../../services/api'
 import { Dialog } from './Dialogs'
 import { TableSkeleton } from './Skeleton'
 import { EmptyCard, Status } from './Widgets'
@@ -35,7 +35,7 @@ export function EmployerJobsManager() {
       setMessage(`Job status updated to ${status}.`)
       mutate()
     } catch (err) {
-      setMessage(err?.response?.data?.message || 'Unable to update job status.')
+      setMessage(getApiErrorMessage(err, 'Unable to update job status.'))
     }
   }
 
@@ -67,7 +67,7 @@ export function EmployerJobsManager() {
       setMessage('Job updated successfully.')
       mutate()
     } catch (err) {
-      setMessage(err?.response?.data?.message || 'Unable to update job.')
+      setMessage(getApiErrorMessage(err, 'Unable to update job.'))
     } finally {
       setSaving(false)
     }

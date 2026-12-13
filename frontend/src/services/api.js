@@ -5,6 +5,16 @@ const baseURL = import.meta.env.VITE_API_BASE_URL
 export const isExampleMode = !baseURL
 export const api = axios.create({ baseURL, withCredentials: true, timeout: 12000 })
 
+export function getApiErrorMessage(err, fallback = 'Request failed. Please check your input.') {
+  const data = err?.response?.data
+  const firstErr = Array.isArray(data?.errors) ? data.errors[0] : null
+  if (firstErr?.message) {
+    const field = firstErr.field ? String(firstErr.field).replace(/^body\./, '') : ''
+    return field ? `${field}: ${firstErr.message}` : firstErr.message
+  }
+  return data?.message || err?.message || fallback
+}
+
 let refreshPromise = null
 
 api.interceptors.response.use(

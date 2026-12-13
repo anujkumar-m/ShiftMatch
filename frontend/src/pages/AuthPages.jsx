@@ -94,6 +94,17 @@ export default function AuthPages({ mode }) {
           password: values.password,
           rememberMe: true,
         })
+        const userRoles = Array.isArray(loggedInUser?.roles)
+          ? loggedInUser.roles
+          : [loggedInUser?.role]
+        if (userRoles.includes('worker')) {
+          navigate('/workspace/worker/my-profile', { replace: true })
+          return
+        }
+        if (userRoles.includes('employer')) {
+          navigate('/workspace/employer/business-profile', { replace: true })
+          return
+        }
         redirectAfterAuth(loggedInUser)
       } else if (mode === 'verify-otp') {
         await authRequest('verify-otp', { email: values.email.trim(), otp: values.otp.trim() })

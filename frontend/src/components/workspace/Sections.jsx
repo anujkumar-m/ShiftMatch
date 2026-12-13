@@ -12,7 +12,7 @@ import {
   Sparkles,
   UserRound,
 } from 'lucide-react'
-import { api } from '../../services/api'
+import { api, getApiErrorMessage } from '../../services/api'
 import {
   fetchConversationMessages,
   fetchConversations,
@@ -226,7 +226,7 @@ function Verification() {
       setStatusMessage('Verification request submitted for administrator review.')
       mutate()
     } catch (err) {
-      setStatusMessage(err?.response?.data?.message || 'Unable to submit verification request.')
+      setStatusMessage(getApiErrorMessage(err, 'Unable to submit verification request.'))
     } finally {
       setSubmitting(false)
     }
