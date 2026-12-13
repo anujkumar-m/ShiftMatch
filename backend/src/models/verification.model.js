@@ -69,6 +69,17 @@ const verificationSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    history: {
+      type: [
+        {
+          status: { type: String, enum: ALL_VERIFICATION_STATUSES, required: true },
+          reviewer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+          reviewComments: { type: String, default: '' },
+          reviewedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
@@ -94,6 +105,7 @@ verificationSchema.methods.toSafeObject = function toSafeObject() {
     reviewComments: this.reviewComments,
     submittedAt: this.submittedAt,
     reviewedAt: this.reviewedAt,
+    history: this.history || [],
     disclaimer: 'Verification is not a guarantee of safety or government endorsement.',
   }
 }

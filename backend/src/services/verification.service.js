@@ -6,6 +6,7 @@ import {
 } from '../constants/profiles.js'
 import { ROLES } from '../constants/roles.js'
 import { NOTIFICATION_TYPES } from '../constants/engagement.js'
+import AuditLog from '../models/auditLog.model.js'
 import EmployerProfile from '../models/employerProfile.model.js'
 import Verification from '../models/verification.model.js'
 import ApiError from '../utils/ApiError.js'
@@ -107,11 +108,31 @@ export async function reviewVerificationByAdmin(id, adminUser, { status, reviewC
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Verification request not found')
   }
 
+  // Prevent self-approval / self-review
+  if (String(verification.user) === String(adminUser._id)) {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, 'Administrators cannot review their own verification request')
+  }
+
+  const reviewedAt = new Date()
   verification.status = status
   verification.reviewer = adminUser._id
   verification.reviewComments = reviewComments || ''
-  verification.reviewedAt = new Date()
+  verification.reviewedAt = reviewedAt
+  verification.history.push({
+    status,
+    reviewer: adminUser._id,
+    reviewComments: reviewComments || '',
+    reviewedAt,
+  })
   await verification.save()
+
+  await AuditLog.create({
+    actor: adminUser._id,
+    action: `verification.${status}`,
+    targetType: 'Verification',
+    targetId: String(verification._id),
+    details: { status, reviewComments: reviewComments || '' },
+  })
 
   if (verification.employerProfile) {
     const employerProfile = await EmployerProfile.findById(verification.employerProfile)
