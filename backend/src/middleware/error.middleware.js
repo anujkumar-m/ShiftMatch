@@ -43,5 +43,11 @@ export function errorHandler(err, _req, res, _next) {
     console.error('[ErrorHandler]', err)
   }
 
+  // Prevent internal error message leakage in production for 500-level failures
+  if (env.NODE_ENV === 'production' && statusCode >= 500) {
+    message = 'Internal server error'
+    errors = []
+  }
+
   return sendError(res, { statusCode, message, errors })
 }

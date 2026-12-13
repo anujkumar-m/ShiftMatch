@@ -8,6 +8,7 @@ import HTTP_STATUS from './constants/httpStatus.js'
 import ApiError from './utils/ApiError.js'
 import { apiRateLimiter } from './middleware/rateLimit.middleware.js'
 import { csrfProtection } from './middleware/csrf.middleware.js'
+import sanitizeInput from './middleware/sanitize.middleware.js'
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 import routes from './routes/index.js'
 
@@ -35,6 +36,7 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
+app.use(sanitizeInput)
 app.use(cookieParser())
 
 if (env.NODE_ENV !== 'test') {

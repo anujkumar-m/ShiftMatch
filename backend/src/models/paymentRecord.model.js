@@ -113,5 +113,8 @@ paymentRecordSchema.methods.toSafeObject = function toSafeObject() {
   }
 }
 
+paymentRecordSchema.index({ worker: 1, createdAt: -1 })
+paymentRecordSchema.index({ employer: 1, createdAt: -1 })
+
 const PaymentRecord = mongoose.model('PaymentRecord', paymentRecordSchema)
 export default PaymentRecord

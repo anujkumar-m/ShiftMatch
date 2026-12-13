@@ -77,5 +77,7 @@ disputeSchema.methods.toSafeObject = function toSafeObject() {
   }
 }
 
+disputeSchema.index({ status: 1, createdAt: -1 })
+
 const Dispute = mongoose.model('Dispute', disputeSchema)
 export default Dispute

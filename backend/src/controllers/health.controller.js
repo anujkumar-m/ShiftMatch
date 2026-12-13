@@ -26,7 +26,7 @@ export const checkDatabaseHealth = asyncHandler(async (_req, res) => {
 
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
-    message: 'Database connection is healthy',
+    message: 'MongoDB connected successfully',
     data: dbStatus,
   })
 })

@@ -8,7 +8,12 @@ let server
 
 async function startServer() {
   try {
-    await connectDB()
+    const conn = await connectDB()
+    if (conn) {
+      console.info(
+        `Database ready: MongoDB connected to "${conn.connection.name}" at ${conn.connection.host}`
+      )
+    }
   } catch (error) {
     if (env.NODE_ENV === 'production') {
       console.error('Exiting due to database connection failure in production.')

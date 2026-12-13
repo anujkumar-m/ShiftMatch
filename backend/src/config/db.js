@@ -15,7 +15,9 @@ function attachConnectionListeners() {
   listenersAttached = true
 
   mongoose.connection.on('connected', () => {
-    console.info(`MongoDB connected (host: ${mongoose.connection.host}, db: ${mongoose.connection.name})`)
+    console.info(
+      `MongoDB connected successfully (host: ${mongoose.connection.host}, database: ${mongoose.connection.name})`
+    )
   })
 
   mongoose.connection.on('disconnected', () => {

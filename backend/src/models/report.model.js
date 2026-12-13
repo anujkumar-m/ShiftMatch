@@ -81,5 +81,7 @@ reportSchema.methods.toSafeObject = function toSafeObject() {
   }
 }
 
+reportSchema.index({ status: 1, createdAt: -1 })
+
 const Report = mongoose.model('Report', reportSchema)
 export default Report
