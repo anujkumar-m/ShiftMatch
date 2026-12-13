@@ -133,12 +133,17 @@ describe('Stage 7: Smart Matching, Geolocation, Reports, Disputes & Admin Manage
       jar: empJar,
       body: { employerType: 'restaurant', employerName: 'Stage7 Cafe' },
     })
+    await EmployerProfile.updateMany(
+      { user: { $in: createdUserIds } },
+      { $set: { verificationStatus: 'business_evidence_reviewed' } }
+    )
 
     await apiFetch(baseUrl, '/api/workers/me', {
       method: 'PUT',
       jar: workerJar,
       body: {
         headline: 'Barista & Cashier',
+        description: 'Experienced barista and POS cashier.',
         skills: [{ name: 'Customer Service', level: 'expert', yearsOfExperience: 2 }],
         expectedPay: { amount: 800, basis: 'day', currency: 'INR' },
         preferredLocations: [{ label: 'Bandra, Mumbai' }],

@@ -11,6 +11,7 @@ const { initSocketIO } = await import('../src/sockets/index.js')
 const { default: User } = await import('../src/models/user.model.js')
 const { default: Session } = await import('../src/models/session.model.js')
 const { default: EmployerProfile } = await import('../src/models/employerProfile.model.js')
+const { default: WorkerProfile } = await import('../src/models/workerProfile.model.js')
 const { default: Job } = await import('../src/models/job.model.js')
 const { default: JobApplication } = await import('../src/models/jobApplication.model.js')
 const { default: Engagement } = await import('../src/models/engagement.model.js')
@@ -124,6 +125,15 @@ describe('Stage 6: Payments, Reviews, Real-Time Messaging & Notifications', () =
       jar: empJar,
       body: { employerType: 'restaurant', employerName: 'Stage6 Bistro' },
     })
+    await EmployerProfile.updateMany(
+      { user: { $in: createdUserIds } },
+      { $set: { verificationStatus: 'business_evidence_reviewed' } }
+    )
+    await apiFetch(baseUrl, '/api/workers/me', {
+      method: 'PUT',
+      jar: workerJar,
+      body: { headline: 'Experienced Server', description: 'Ready for dinner shifts.' },
+    })
 
     const catRes = await apiFetch(baseUrl, '/api/categories')
     const foodCat = catRes.json.data.categories.find(c => c.slug === 'food-and-hospitality')
@@ -170,6 +180,7 @@ describe('Stage 6: Payments, Reviews, Real-Time Messaging & Notifications', () =
       await Engagement.deleteMany({ employer: { $in: createdUserIds } })
       await JobApplication.deleteMany({ employer: { $in: createdUserIds } })
       await Job.deleteMany({ employer: { $in: createdUserIds } })
+      await WorkerProfile.deleteMany({ user: { $in: createdUserIds } })
       await EmployerProfile.deleteMany({ user: { $in: createdUserIds } })
       await Session.deleteMany({ user: { $in: createdUserIds } })
       await User.deleteMany({ _id: { $in: createdUserIds } })

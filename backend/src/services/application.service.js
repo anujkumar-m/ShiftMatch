@@ -53,10 +53,17 @@ export async function applyToJob(workerId, jobId, payload) {
     throw new ApiError(HTTP_STATUS.CONFLICT, 'You have already applied to this job')
   }
 
+  const workerProfile = await WorkerProfile.findOne({ user: workerId }).lean()
+  if (!workerProfile || !workerProfile.headline?.trim() || !workerProfile.description?.trim()) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Please complete your worker profile (headline and description) before applying for jobs'
+    )
+  }
+
   // Validate mandatory qualifications when job requires a licence or specific certifications
   const qualReq = job.qualificationRequirements || {}
   if (qualReq.licenceRequired || (Array.isArray(qualReq.certifications) && qualReq.certifications.length > 0)) {
-    const workerProfile = await WorkerProfile.findOne({ user: workerId }).lean()
     if (qualReq.licenceRequired && !(workerProfile?.qualifications?.length > 0)) {
       throw new ApiError(
         HTTP_STATUS.BAD_REQUEST,

@@ -113,6 +113,10 @@ describe('Stage 4: Job Categories, Posting, Discovery & Bookmarks', () => {
       jar: emp2Jar,
       body: { employerType: 'shop', employerName: 'Andheri Mart' },
     })
+    await EmployerProfile.updateMany(
+      { user: { $in: createdUserIds } },
+      { $set: { verificationStatus: 'business_evidence_reviewed' } }
+    )
 
     const catRes = await apiFetch(baseUrl, '/api/categories')
     assert.equal(catRes.status, 200)

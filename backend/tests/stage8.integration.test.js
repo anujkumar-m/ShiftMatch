@@ -12,6 +12,7 @@ const { connectDB, disconnectDB } = await import('../src/config/db.js')
 const { default: app } = await import('../src/app.js')
 const { default: mongoose } = await import('mongoose')
 const { default: User } = await import('../src/models/user.model.js')
+const { default: EmployerProfile } = await import('../src/models/employerProfile.model.js')
 const { default: Engagement } = await import('../src/models/engagement.model.js')
 const { hashPassword } = await import('../src/utils/security.js')
 
@@ -93,6 +94,22 @@ describe('Stage 8: Full Integration, RBAC, IDOR & Security Audit (Vitest + Super
     const cats = await request(app).get('/api/categories')
     const foodCat = cats.body.data.categories.find(c => c.slug === 'food-and-hospitality')
 
+    // Unverified employer cannot post jobs
+    const unverifiedPost = await empA.post('/api/jobs').send({
+      title: `Unverified Job ${RUN_ID}`,
+      description: 'Should be blocked until verified.',
+      category: foodCat.id,
+      employmentType: 'Shift-based',
+      paymentAmount: 900,
+      paymentType: 'day',
+    })
+    expect(unverifiedPost.status).toBe(403)
+
+    await EmployerProfile.updateMany(
+      { user: { $in: [empAId, empBId] } },
+      { $set: { verificationStatus: 'business_evidence_reviewed' } }
+    )
+
     const jRes = await empA.post('/api/jobs').send({
       title: `S8 Server ${RUN_ID}`,
       description: 'Evening restaurant service role.',
@@ -106,6 +123,17 @@ describe('Stage 8: Full Integration, RBAC, IDOR & Security Audit (Vitest + Super
     })
     expect(jRes.status).toBe(201)
     jobAId = jRes.body.data.job.id
+
+    // Worker with incomplete profile cannot apply
+    const incompleteApply = await workerA.post(`/api/jobs/${jobAId}/apply`).send({
+      applicationMessage: 'Incomplete profile',
+    })
+    expect(incompleteApply.status).toBe(403)
+
+    await workerA.put('/api/workers/me').send({
+      headline: 'Experienced Server',
+      description: '3 years in restaurant dining service.',
+    })
 
     const applyRes = await workerA.post(`/api/jobs/${jobAId}/apply`).send({
       applicationMessage: 'Experienced server',

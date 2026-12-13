@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import HTTP_STATUS from '../constants/httpStatus.js'
 import { EMPLOYMENT_TYPES, JOB_STATUSES, PAYMENT_TYPES } from '../constants/jobs.js'
+import { EMPLOYER_VERIFICATION_BADGES } from '../constants/profiles.js'
 import EmployerProfile from '../models/employerProfile.model.js'
 import Job from '../models/job.model.js'
 import JobCategory from '../models/jobCategory.model.js'
@@ -59,6 +60,19 @@ export async function createJob(userId, payload) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       'Create an employer profile before posting a job'
+    )
+  }
+
+  const verifiedBadges = [
+    EMPLOYER_VERIFICATION_BADGES.CONTACT_VERIFIED,
+    EMPLOYER_VERIFICATION_BADGES.IDENTITY_VERIFIED,
+    EMPLOYER_VERIFICATION_BADGES.BUSINESS_EVIDENCE_REVIEWED,
+    EMPLOYER_VERIFICATION_BADGES.ENHANCED_VERIFIED,
+  ]
+  if (!verifiedBadges.includes(employerProfile.verificationStatus)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Complete TrustShield verification before posting jobs'
     )
   }
 

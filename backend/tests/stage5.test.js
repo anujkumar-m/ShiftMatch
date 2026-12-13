@@ -8,6 +8,7 @@ const { default: app } = await import('../src/app.js')
 const { default: User } = await import('../src/models/user.model.js')
 const { default: Session } = await import('../src/models/session.model.js')
 const { default: EmployerProfile } = await import('../src/models/employerProfile.model.js')
+const { default: WorkerProfile } = await import('../src/models/workerProfile.model.js')
 const { default: Job } = await import('../src/models/job.model.js')
 const { default: JobApplication } = await import('../src/models/jobApplication.model.js')
 const { default: Interview } = await import('../src/models/interview.model.js')
@@ -115,6 +116,21 @@ describe('Stage 5: Complete Hiring, Shifts & Attendance Workflow', () => {
       jar: emp1Jar,
       body: { employerType: 'restaurant', employerName: 'Stage5 Kitchen' },
     })
+    await EmployerProfile.updateMany(
+      { user: { $in: createdUserIds } },
+      { $set: { verificationStatus: 'business_evidence_reviewed' } }
+    )
+
+    for (const wJar of [worker1Jar, worker2Jar]) {
+      await apiFetch(baseUrl, '/api/workers/me', {
+        method: 'PUT',
+        jar: wJar,
+        body: {
+          headline: 'Experienced Kitchen Staff',
+          description: 'Reliable worker ready for evening shifts.',
+        },
+      })
+    }
 
     const catRes = await apiFetch(baseUrl, '/api/categories')
     const foodCat = catRes.json.data.categories.find(c => c.slug === 'food-and-hospitality')
@@ -148,6 +164,7 @@ describe('Stage 5: Complete Hiring, Shifts & Attendance Workflow', () => {
       await Job.deleteMany({ _id: jobId })
     }
     if (createdUserIds.length > 0) {
+      await WorkerProfile.deleteMany({ user: { $in: createdUserIds } })
       await EmployerProfile.deleteMany({ user: { $in: createdUserIds } })
       await Session.deleteMany({ user: { $in: createdUserIds } })
       await User.deleteMany({ _id: { $in: createdUserIds } })
