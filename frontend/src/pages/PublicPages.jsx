@@ -1,21 +1,12 @@
+import { useState } from 'react'
 import useSWR from 'swr'
 import { Link, useParams } from 'react-router-dom'
 import * as Icons from 'lucide-react'
 import { CategoryGrid, SectionHeading } from '../components/Marketplace'
-import { getJob, isExampleMode } from '../services/api'
+import { api, getJob } from '../services/api'
 import JobDetailExtras from '../components/JobDetailExtras'
 import { useAuth } from '../context/AuthContext'
 import { getHomeRouteForRoles } from '../routes/ProtectedRoute'
-
-function ExampleNote() {
-  return (
-    isExampleMode && (
-      <div className="example-note">
-        <Icons.Info size={16} /> Example listings shown for illustration. These are not live opportunities.
-      </div>
-    )
-  )
-}
 
 export function Home() {
   return (
@@ -171,6 +162,13 @@ export { default as Jobs } from './JobsPage'
 
 export function JobDetails() {
   const { id } = useParams()
+  const { roles } = useAuth()
+  const isWorker = roles.includes('worker')
+  const [applying, setApplying] = useState(false)
+  const [applyMessage, setApplyMessage] = useState('')
+  const [applyStatus, setApplyStatus] = useState('')
+  const [applied, setApplied] = useState(false)
+
   const { data: jobData, error, isLoading } = useSWR(['job', id], ([, jobId]) => getJob(jobId))
   const state = { job: jobData, error, loading: isLoading }
 
@@ -188,13 +186,30 @@ export function JobDetails() {
   }
 
   const job = state.job
+
+  async function handleApply() {
+    setApplying(true)
+    setApplyStatus('')
+    try {
+      await api.post(`/api/jobs/${encodeURIComponent(job.id || id)}/apply`, {
+        applicationMessage: applyMessage.trim(),
+      })
+      setApplied(true)
+      setApplyStatus('Application submitted successfully!')
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Unable to submit application.'
+      if (err?.response?.status === 409) setApplied(true)
+      setApplyStatus(msg)
+    } finally {
+      setApplying(false)
+    }
+  }
   return (
     <section className="section">
       <div className="container details-wrap">
         <Link className="back-link" to="/jobs">
           <Icons.ArrowLeft size={16} /> Back to jobs
         </Link>
-        <ExampleNote />
         <div className="details-card">
           <div className="details-heading">
             <span className="company-icon large">{job.initials || 'J'}</span>
@@ -231,15 +246,35 @@ export function JobDetails() {
             ))}
           </div>
           <JobDetailExtras job={job} />
-          <div className="detail-action">
-            <p>
-              {isExampleMode
-                ? 'This is a demo listing. Applications are simulated until a live backend is connected.'
-                : 'Ready to apply for this shift?'}
-            </p>
-            <Link className="button primary" to="/workspace/worker/my-applications">
-              View my applications <Icons.ArrowRight size={16} />
-            </Link>
+          <div className="detail-action" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
+            {isWorker && !applied && (
+              <input
+                type="text"
+                value={applyMessage}
+                onChange={e => setApplyMessage(e.target.value)}
+                placeholder="Optional note to the employer (e.g. relevant experience or availability)"
+                style={{ border: '1px solid #dce4ed', borderRadius: '6px', padding: '10px 12px', fontSize: '13px' }}
+              />
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <p>{applyStatus || 'Ready to apply for this shift?'}</p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {isWorker && (
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={handleApply}
+                    disabled={applying || applied}
+                  >
+                    {applied ? 'Applied' : applying ? 'Applying...' : 'Apply now'}{' '}
+                    <Icons.ArrowRight size={16} />
+                  </button>
+                )}
+                <Link className="button secondary" to="/workspace/worker/my-applications">
+                  View my applications
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </div>

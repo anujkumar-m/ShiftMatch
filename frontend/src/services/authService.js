@@ -88,12 +88,23 @@ export async function getSession() {
   if (isExampleMode) {
     return getDummySession()
   }
-  const { data } = await api.get('/api/auth/me')
-  const user = data?.user
-  if (!user || typeof user !== 'object' || typeof (user.id ?? user._id) !== 'string' || !(user.id ?? user._id).trim()) {
-    throw new Error('Unable to verify this session.')
+  // Avoid noisy 401 console errors on initial guest load when no session cookie indicator exists
+  if (typeof document !== 'undefined' && !document.cookie.includes('csrfToken=')) {
+    return null
   }
-  return user
+  try {
+    const { data } = await api.get('/api/auth/me')
+    const user = data?.data?.user || data?.user
+    if (!user || typeof user !== 'object' || typeof (user.id ?? user._id) !== 'string' || !(user.id ?? user._id).trim()) {
+      return null
+    }
+    return user
+  } catch (error) {
+    if (error?.response?.status === 401) {
+      return null
+    }
+    throw error
+  }
 }
 
 export async function authRequest(path, payload) {
@@ -119,6 +130,11 @@ export async function authRequest(path, payload) {
     }
     return { ok: true }
   }
-  const { data } = await api.post(`/api/auth/${path}`, payload)
-  return data
+  const endpoint = path === 'verify-otp' ? 'verify-email' : path
+  const body =
+    path === 'verify-otp' && payload?.otp && !payload?.token
+      ? { token: payload.otp }
+      : payload
+  const { data } = await api.post(`/api/auth/${endpoint}`, body)
+  return data?.data || data
 }

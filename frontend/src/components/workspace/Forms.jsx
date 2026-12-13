@@ -1,12 +1,408 @@
 import { useState } from 'react'
-import { categories } from '../../data/marketplace'
+import useSWR from 'swr'
+import { api } from '../../services/api'
+import { fetchCategories } from '../../services/workspaceService'
 import { Dialog } from './Dialogs'
+
 export { default as AvailabilityForm } from './AvailabilityEditor'
 
-function Field({ label, children }) { return <label className="ws-field"><span>{label}</span>{children}</label> }
-function FormSection({ title, text, children }) { return <section className="ws-panel ws-form-section"><div className="ws-section-title"><h2>{title}</h2>{text && <p>{text}</p>}</div><div className="ws-form-grid">{children}</div></section> }
-const Input = props => <input {...props}/>
-const categoryOptions = categories.map(c => <option key={c.name}>{c.name}</option>)
-export function ProfileForm({ role, onUnavailable }) { const worker = role === 'worker'; return <form className="ws-form" onSubmit={e => { e.preventDefault(); onUnavailable() }}><FormSection title={worker ? 'Personal information' : 'Business information'} text="Keep your information up to date. Fields are for demonstration only."><Field label={worker ? 'Full name' : 'Business name'}><Input placeholder={worker ? 'Enter your full name' : 'Enter business name'} required/></Field><Field label="Email address"><Input type="email" placeholder="you@example.com" required/></Field><Field label="Mobile number"><Input type="tel" placeholder="Enter mobile number"/></Field><Field label="Location"><Input placeholder="City or area"/></Field>{worker ? <><Field label="Languages"><Input placeholder="e.g. Hindi, English"/></Field><Field label="Date of birth"><Input type="date"/></Field><Field label="Education"><Input placeholder="Highest qualification"/></Field><Field label="Profile photo"><Input type="file" accept="image/jpeg,image/png"/></Field></> : <><Field label="Employer type"><select><option>Company</option><option>Shop</option><option>Restaurant</option><option>Household</option><option>Individual</option><option>Event organizer</option><option>Contractor</option><option>Agency</option><option>Freelance client</option></select></Field><Field label="Contact person"><Input placeholder="Name of contact person"/></Field></>}</FormSection><FormSection title={worker ? 'Professional details' : 'About your business'}><Field label={worker ? 'Skills' : 'Business category'}>{worker ? <Input placeholder="Add your skills"/> : <select>{categoryOptions}</select>}</Field><Field label={worker ? 'Years of experience' : 'Business address'}><Input placeholder={worker ? 'e.g. 2 years' : 'Enter address'}/></Field><Field label={worker ? 'Preferred work' : 'Description'}><textarea rows="3" placeholder="Tell us a little more"/></Field>{worker && <><Field label="Previous employment"><Input placeholder="Previous roles and employers"/></Field><Field label="Preferred job category"><select>{categoryOptions}</select></Field><Field label="Expected pay"><Input type="number" min="0" placeholder="Enter amount"/></Field><Field label="Pay basis"><select><option>Hourly</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Project</option></select></Field><Field label="Maximum travel distance (km)"><Input type="number" min="0" placeholder="e.g. 25"/></Field><Field label="Resume or certificates"><Input type="file" accept=".pdf,.doc,.docx"/></Field></>}{!worker && <><Field label="Business photos"><Input type="file" accept="image/jpeg,image/png" multiple/></Field><Field label="Supporting evidence"><Input type="file" accept=".pdf,image/jpeg,image/png"/></Field></>}</FormSection><div className="ws-form-actions"><button className="button primary">Save changes</button><span>Preview only. Nothing is saved.</span></div></form> }
-export function PostJobForm({ onUnavailable }) { const [category,setCategory] = useState(''), [preview,setPreview] = useState(null), [validation,setValidation] = useState(''); function validSchedule(form) { const values = new FormData(form), start = values.get('startDate'), end = values.get('endDate'); if (start && end && end < start) { setValidation('End date cannot be before the start date.'); return false } setValidation(''); return true } function showPreview(event) { const form = event.currentTarget.form; if (!form.reportValidity() || !validSchedule(form)) return; const values = new FormData(form); setPreview({ title: values.get('title'), category: values.get('category'), description: values.get('description'), pay: values.get('pay'), city: values.get('city') }) } return <form className="ws-form" onSubmit={e => {e.preventDefault(); if (validSchedule(e.currentTarget)) onUnavailable()}}><FormSection title="Basic information" text="Tell workers about the opportunity."><Field label="Job title"><Input name="title" required placeholder="e.g. Restaurant team member"/></Field><Field label="Category"><select name="category" required value={category} onChange={e => setCategory(e.target.value)}><option value="">Select category</option>{categoryOptions}</select></Field><Field label="Number of vacancies"><Input required type="number" min="1" placeholder="1"/></Field><Field label="Job description"><textarea name="description" required rows="4" placeholder="Describe the role and responsibilities"/></Field></FormSection><FormSection title="Employment and pay"><Field label="Employment type"><select><option>Full-time</option><option>Part-time</option><option>Temporary</option><option>Contract</option><option>Freelance</option></select></Field><Field label="Pay amount"><Input name="pay" type="number" min="1" required placeholder="Enter amount"/></Field><Field label="Pay basis"><select><option>Daily</option><option>Hourly</option><option>Weekly</option><option>Monthly</option><option>Project</option></select></Field><Field label="Required skills"><Input placeholder="e.g. Communication, teamwork"/></Field><Field label="Experience"><Input placeholder="e.g. 1 year"/></Field><Field label="Education"><Input placeholder="Relevant education"/></Field>{category === 'Driving & Transport' && <Field label="Applicable driving licence"><Input required placeholder="Enter licence class"/></Field>}{category === 'Electrical & Repair' && <Field label="Electrical qualifications"><Input required placeholder="Enter relevant qualifications"/></Field>}{category === 'Security' && <Field label="Security licence or certification"><Input required placeholder="Enter applicable certification"/></Field>}</FormSection><FormSection title="Location and schedule"><Field label="Work address"><Input required placeholder="Enter work address"/></Field><Field label="City"><Input name="city" required placeholder="Enter city"/></Field><Field label="State"><Input placeholder="Enter state"/></Field><Field label="Postal code"><Input inputMode="numeric" placeholder="Enter postal code"/></Field><Field label="Start date"><Input name="startDate" type="date"/></Field><Field label="End date"><Input name="endDate" type="date"/></Field><Field label="Shift start"><Input type="time"/></Field><Field label="Shift end"><Input type="time"/></Field><Field label="Application deadline"><Input name="deadline" type="date"/></Field></FormSection><FormSection title="Additional requirements"><Field label="Age eligibility, if applicable"><Input placeholder="Describe applicable eligibility"/></Field><Field label="Working days"><Input placeholder="e.g. Monday to Friday"/></Field><Field label="Licences and certifications"><Input placeholder="If applicable"/></Field><Field label="Accommodation and meals"><Input placeholder="If provided"/></Field><Field label="Equipment and uniform"><Input placeholder="If required"/></Field><Field label="Application instructions"><textarea rows="3" placeholder="Add details for applicants"/></Field></FormSection>{validation && <p className="ws-form-error" role="alert">{validation}</p>}<div className="ws-form-actions"><button type="button" className="button secondary" onClick={onUnavailable}>Save draft</button><button type="button" className="button secondary" onClick={showPreview}>Preview job</button><button className="button primary">Publish job</button><span>Preview only. Nothing is published.</span></div>{preview && <Dialog title={preview.title} onClose={() => setPreview(null)}><div className="eyebrow">UNPUBLISHED EXAMPLE PREVIEW</div><div className="ws-detail-list"><div><span>Category</span><strong>{preview.category}</strong></div><div><span>Location</span><strong>{preview.city}</strong></div><div><span>Pay amount</span><strong>₹{preview.pay}</strong></div></div><p>{preview.description}</p><button type="button" className="button secondary" onClick={() => setPreview(null)}>Edit job</button></Dialog>}</form> }
-export function SettingsForm({ onUnavailable }) { return <form className="ws-form" onSubmit={e => {e.preventDefault(); onUnavailable()}}><FormSection title="Account preferences" text="Choose how you want to hear from ShiftMatch."><label className="ws-check"><input type="checkbox" defaultChecked/> Application and opportunity updates</label><label className="ws-check"><input type="checkbox" defaultChecked/> Shift and schedule reminders</label><label className="ws-check"><input type="checkbox"/> Product news and updates</label></FormSection><div className="ws-form-actions"><button className="button primary">Save preferences</button><span>Preview only. Nothing is saved.</span></div></form> }
+function Field({ label, children }) {
+  return (
+    <label className="ws-field">
+      <span>{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function FormSection({ title, text, children }) {
+  return (
+    <section className="ws-panel ws-form-section">
+      <div className="ws-section-title">
+        <h2>{title}</h2>
+        {text && <p>{text}</p>}
+      </div>
+      <div className="ws-form-grid">{children}</div>
+    </section>
+  )
+}
+
+export function ProfileForm({ role }) {
+  const isWorker = role === 'worker'
+  const [statusMessage, setStatusMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const { data: profile } = useSWR(
+    ['profile-form', role],
+    async () => {
+      const res = await api.get(isWorker ? '/api/workers/me' : '/api/employers/me')
+      return res.data?.data?.profile || {}
+    },
+    { shouldRetryOnError: false }
+  )
+
+  const { data: categories = [] } = useSWR('ws-categories', fetchCategories, {
+    shouldRetryOnError: false,
+  })
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setStatusMessage('')
+    setSaving(true)
+    const fd = new FormData(e.currentTarget)
+    try {
+      if (isWorker) {
+        await api.put('/api/workers/me', {
+          headline: String(fd.get('headline') || ''),
+          description: String(fd.get('description') || ''),
+          languages: String(fd.get('languages') || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean),
+          maximumTravelDistance: Number(fd.get('maxDistance') || 25),
+        })
+      } else {
+        const payload = {
+          employerType: String(fd.get('employerType') || 'small_business'),
+          employerName: String(fd.get('employerName') || ''),
+          description: String(fd.get('description') || ''),
+          businessCategory: String(fd.get('businessCategory') || ''),
+        }
+        if (profile?.id) {
+          await api.put('/api/employers/me', payload)
+        } else {
+          await api.post('/api/employers', payload)
+        }
+      }
+      setStatusMessage('Profile saved successfully.')
+    } catch (err) {
+      setStatusMessage(err?.response?.data?.message || 'Unable to save profile.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="ws-form" onSubmit={handleSubmit}>
+      <FormSection
+        title={isWorker ? 'Worker profile' : 'Business information'}
+        text="Keep your profile details up to date."
+      >
+        {isWorker ? (
+          <>
+            <Field label="Headline">
+              <input
+                name="headline"
+                defaultValue={profile?.headline || ''}
+                placeholder="e.g. Experienced Delivery Partner"
+              />
+            </Field>
+            <Field label="Languages (comma-separated)">
+              <input
+                name="languages"
+                defaultValue={(profile?.languages || []).join(', ')}
+                placeholder="e.g. Hindi, English"
+              />
+            </Field>
+            <Field label="Maximum travel distance (km)">
+              <input
+                name="maxDistance"
+                type="number"
+                min="1"
+                max="500"
+                defaultValue={profile?.maximumTravelDistance || 25}
+              />
+            </Field>
+            <Field label="About you">
+              <textarea
+                name="description"
+                rows="3"
+                defaultValue={profile?.description || ''}
+                placeholder="Describe your experience and availability"
+              />
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label="Business or employer name">
+              <input
+                name="employerName"
+                defaultValue={profile?.employerName || ''}
+                placeholder="Enter business or employer name"
+                required
+              />
+            </Field>
+            <Field label="Employer type">
+              <select name="employerType" defaultValue={profile?.employerType || 'small_business'}>
+                <option value="registered_company">Registered company</option>
+                <option value="small_business">Small business</option>
+                <option value="shop">Shop</option>
+                <option value="restaurant">Restaurant</option>
+                <option value="household">Household</option>
+                <option value="individual">Individual</option>
+                <option value="event_organizer">Event organizer</option>
+                <option value="contractor">Contractor</option>
+                <option value="agency">Agency</option>
+                <option value="freelance_client">Freelance client</option>
+              </select>
+            </Field>
+            <Field label="Business category">
+              <select name="businessCategory" defaultValue={profile?.businessCategory || ''}>
+                <option value="">Select category</option>
+                {categories.map(c => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Description">
+              <textarea
+                name="description"
+                rows="3"
+                defaultValue={profile?.description || ''}
+                placeholder="Tell workers about your workplace"
+              />
+            </Field>
+          </>
+        )}
+      </FormSection>
+
+      <div className="ws-form-actions">
+        <button className="button primary" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save changes'}
+        </button>
+        {statusMessage && (
+          <span role="status" style={{ fontSize: '13px', color: '#0f172a' }}>
+            {statusMessage}
+          </span>
+        )}
+      </div>
+    </form>
+  )
+}
+
+export function PostJobForm() {
+  const [category, setCategory] = useState('')
+  const [preview, setPreview] = useState(null)
+  const [validation, setValidation] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const { data: categories = [] } = useSWR('ws-categories', fetchCategories, {
+    shouldRetryOnError: false,
+  })
+
+  function validSchedule(form) {
+    const values = new FormData(form)
+    const start = values.get('startDate')
+    const end = values.get('endDate')
+    if (start && end && end < start) {
+      setValidation('End date cannot be before the start date.')
+      return false
+    }
+    setValidation('')
+    return true
+  }
+
+  async function submitJob(form, status) {
+    if (!form.reportValidity() || !validSchedule(form)) return
+    setSaving(true)
+    setValidation('')
+    const values = new FormData(form)
+    try {
+      await api.post('/api/jobs', {
+        title: String(values.get('title') || ''),
+        category: String(values.get('category') || ''),
+        openings: Number(values.get('openings') || 1),
+        description: String(values.get('description') || ''),
+        employmentType: String(values.get('employmentType') || 'Shift-based'),
+        paymentAmount: Number(values.get('pay') || 0),
+        paymentType: String(values.get('paymentType') || 'day'),
+        location: {
+          city: String(values.get('city') || ''),
+          state: String(values.get('state') || ''),
+          label: [values.get('city'), values.get('state')].filter(Boolean).join(', '),
+        },
+        status,
+      })
+      form.reset()
+      setCategory('')
+      setValidation(status === 'draft' ? 'Job saved as draft.' : 'Job published successfully.')
+    } catch (err) {
+      setValidation(err?.response?.data?.message || 'Unable to save job.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function showPreview(event) {
+    const form = event.currentTarget.form
+    if (!form.reportValidity() || !validSchedule(form)) return
+    const values = new FormData(form)
+    setPreview({
+      title: values.get('title'),
+      category: values.get('category'),
+      description: values.get('description'),
+      pay: values.get('pay'),
+      city: values.get('city'),
+    })
+  }
+
+  return (
+    <form
+      className="ws-form"
+      onSubmit={e => {
+        e.preventDefault()
+        submitJob(e.currentTarget, 'active')
+      }}
+    >
+      <FormSection title="Basic information" text="Tell workers about the opportunity.">
+        <Field label="Job title">
+          <input name="title" required placeholder="e.g. Restaurant team member" />
+        </Field>
+        <Field label="Category">
+          <select name="category" required value={category} onChange={e => setCategory(e.target.value)}>
+            <option value="">Select category</option>
+            {categories.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Number of vacancies">
+          <input name="openings" required type="number" min="1" defaultValue="1" />
+        </Field>
+        <Field label="Job description">
+          <textarea
+            name="description"
+            required
+            rows="4"
+            minLength={10}
+            placeholder="Describe the role and responsibilities"
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="Employment and pay">
+        <Field label="Employment type">
+          <select name="employmentType" defaultValue="Shift-based">
+            <option value="Daily wage">Daily wage</option>
+            <option value="Temporary">Temporary</option>
+            <option value="Hourly">Hourly</option>
+            <option value="Shift-based">Shift-based</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Weekend">Weekend</option>
+            <option value="Full-time">Full-time</option>
+            <option value="Contract">Contract</option>
+            <option value="Freelance">Freelance</option>
+            <option value="On-demand">On-demand</option>
+            <option value="Remote">Remote</option>
+            <option value="Seasonal">Seasonal</option>
+          </select>
+        </Field>
+        <Field label="Pay amount">
+          <input name="pay" type="number" min="1" required placeholder="Enter amount" />
+        </Field>
+        <Field label="Pay basis">
+          <select name="paymentType" defaultValue="day">
+            <option value="day">Daily</option>
+            <option value="hour">Hourly</option>
+            <option value="week">Weekly</option>
+            <option value="month">Monthly</option>
+            <option value="project">Project</option>
+          </select>
+        </Field>
+      </FormSection>
+
+      <FormSection title="Location and schedule">
+        <Field label="City">
+          <input name="city" required placeholder="Enter city" />
+        </Field>
+        <Field label="State">
+          <input name="state" placeholder="Enter state" />
+        </Field>
+        <Field label="Start date">
+          <input name="startDate" type="date" />
+        </Field>
+        <Field label="End date">
+          <input name="endDate" type="date" />
+        </Field>
+      </FormSection>
+
+      {validation && (
+        <p className="form-message" role="status">
+          {validation}
+        </p>
+      )}
+
+      <div className="ws-form-actions">
+        <button
+          type="button"
+          className="button secondary"
+          disabled={saving}
+          onClick={e => submitJob(e.currentTarget.form, 'draft')}
+        >
+          Save draft
+        </button>
+        <button type="button" className="button secondary" onClick={showPreview}>
+          Preview job
+        </button>
+        <button className="button primary" type="submit" disabled={saving}>
+          {saving ? 'Publishing...' : 'Publish job'}
+        </button>
+      </div>
+
+      {preview && (
+        <Dialog title={preview.title} onClose={() => setPreview(null)}>
+          <div className="eyebrow">JOB PREVIEW</div>
+          <div className="ws-detail-list">
+            <div>
+              <span>Location</span>
+              <strong>{preview.city}</strong>
+            </div>
+            <div>
+              <span>Pay amount</span>
+              <strong>₹{preview.pay}</strong>
+            </div>
+          </div>
+          <p>{preview.description}</p>
+          <button type="button" className="button secondary" onClick={() => setPreview(null)}>
+            Edit job
+          </button>
+        </Dialog>
+      )}
+    </form>
+  )
+}
+
+export function SettingsForm() {
+  const [saved, setSaved] = useState('')
+  return (
+    <form
+      className="ws-form"
+      onSubmit={e => {
+        e.preventDefault()
+        setSaved('Preferences updated.')
+      }}
+    >
+      <FormSection title="Account preferences" text="Choose how you want to hear from ShiftMatch.">
+        <label className="ws-check">
+          <input type="checkbox" defaultChecked /> Application and opportunity updates
+        </label>
+        <label className="ws-check">
+          <input type="checkbox" defaultChecked /> Shift and schedule reminders
+        </label>
+        <label className="ws-check">
+          <input type="checkbox" /> Product news and updates
+        </label>
+      </FormSection>
+      <div className="ws-form-actions">
+        <button className="button primary" type="submit">
+          Save preferences
+        </button>
+        {saved && <span role="status">{saved}</span>}
+      </div>
+    </form>
+  )
+}

@@ -13,6 +13,7 @@ import {
   SearchX,
 } from 'lucide-react'
 import { JobCard } from '../components/Marketplace'
+import { JobsGridSkeleton, Spinner } from '../components/workspace/Skeleton'
 import { getJobs, isExampleMode } from '../services/api'
 import { distanceInKm, findLocation, getJobCoordinates } from '../services/location'
 
@@ -278,12 +279,6 @@ export default function JobsPage() {
           ))}
         </div>
 
-        {isExampleMode && (
-          <div className="example-note">
-            <Info size={16} /> Example listings shown for illustration. These are not live opportunities.
-          </div>
-        )}
-
         {jobsError || locationError ? (
           <div className="empty-state">
             <CircleAlert />
@@ -295,11 +290,16 @@ export default function JobsPage() {
             </p>
           </div>
         ) : loading ? (
-          <div className="empty-state" role="status">
-            {locationLoading || geoLoading
-              ? 'Finding your location and nearby jobs...'
-              : 'Loading opportunities...'}
-          </div>
+          <>
+            <Spinner
+              label={
+                locationLoading || geoLoading
+                  ? 'Finding your location and nearby jobs...'
+                  : 'Loading opportunities...'
+              }
+            />
+            <JobsGridSkeleton count={6} />
+          </>
         ) : location && !centre ? (
           <div className="empty-state">
             <SearchX size={30} />

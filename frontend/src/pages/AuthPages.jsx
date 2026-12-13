@@ -15,12 +15,14 @@ const content = {
   'reset-password': ['ACCOUNT RECOVERY', 'Choose a new password.', 'Enter your reset token and a new password.', 'Reset password'],
 }
 
-const safeError = error =>
-  error?.response?.status === 401
-    ? 'Invalid credentials. For demo login, use password demo1234.'
-    : isExampleMode
-      ? error?.message || 'Unable to complete demo request.'
-      : 'We could not complete your request. Please try again.'
+const safeError = error => {
+  const status = error?.response?.status
+  const apiMessage = error?.response?.data?.errors?.[0]?.message || error?.response?.data?.message
+  if (status === 401) return 'Invalid credentials. Please check your email and password.'
+  if (apiMessage) return apiMessage
+  if (isExampleMode) return error?.message || 'Unable to complete demo request.'
+  return 'We could not complete your request. Please try again.'
+}
 
 export default function AuthPages({ mode }) {
   const config = content[mode]
@@ -51,7 +53,14 @@ export default function AuthPages({ mode }) {
   async function handleDemoLogin(role) {
     setMessage('')
     try {
-      const user = await demoLogin(role)
+      const account = DUMMY_ACCOUNTS.find(acc => acc.roles.includes(role))
+      const user = isExampleMode
+        ? await demoLogin(role)
+        : await login({
+            identifier: account.email,
+            password: 'Password123',
+            rememberMe: true,
+          })
       redirectAfterAuth(user)
     } catch (error) {
       setMessage(safeError(error))
@@ -80,7 +89,12 @@ export default function AuthPages({ mode }) {
           redirectAfterAuth(res.user)
           return
         }
-        navigate('/verify-otp', { state: { email: values.email.trim() } })
+        const loggedInUser = await login({
+          identifier: values.email.trim(),
+          password: values.password,
+          rememberMe: true,
+        })
+        redirectAfterAuth(loggedInUser)
       } else if (mode === 'verify-otp') {
         await authRequest('verify-otp', { email: values.email.trim(), otp: values.otp.trim() })
         setMessage('Your verification request was accepted. You can now try logging in.')
@@ -106,10 +120,10 @@ export default function AuthPages({ mode }) {
         <h1>{config[1]}</h1>
         <p>{config[2]}</p>
 
-        {isLogin && isExampleMode && (
+        {isLogin && (isExampleMode || import.meta.env.DEV) && (
           <div className="demo-login-box" style={{ marginBottom: '20px', padding: '14px', borderRadius: '12px', background: '#f6f8fa', border: '1px solid #e2e8f0' }}>
             <strong style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>
-              Quick Demo Login (no backend required)
+              Quick Seeded Account Login
             </strong>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
               {DUMMY_ACCOUNTS.map(account => (
@@ -125,7 +139,7 @@ export default function AuthPages({ mode }) {
               ))}
             </div>
             <small style={{ color: '#475569', display: 'block' }}>
-              Or sign in below with <code>worker@shiftmatch.demo</code>, <code>employer@shiftmatch.demo</code>, or <code>admin@shiftmatch.demo</code> (password: <code>demo1234</code>).
+              Or sign in below with <code>worker@shiftmatch.demo</code>, <code>employer@shiftmatch.demo</code>, or <code>admin@shiftmatch.demo</code> (password: <code>{isExampleMode ? 'demo1234' : 'Password123'}</code>).
             </small>
           </div>
         )}
@@ -206,7 +220,14 @@ export default function AuthPages({ mode }) {
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
                   {...register('password', {
                     required: 'Password is required',
-                    ...(isLogin ? {} : { minLength: { value: 8, message: 'Use at least 8 characters' } }),
+                    ...(isLogin
+                      ? {}
+                      : {
+                          minLength: { value: 8, message: 'Use at least 8 characters' },
+                          validate: val =>
+                            (/[A-Za-z]/.test(val) && /\d/.test(val)) ||
+                            'Password must contain at least one letter and one number',
+                        }),
                   })}
                 />
                 <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Hide password' : 'Show password'}>
@@ -216,7 +237,9 @@ export default function AuthPages({ mode }) {
               {errors.password && <small>{errors.password.message}</small>}
               {(isRegister || isReset) && password && (
                 <span className="password-hint">
-                  {password.length < 8 ? 'Use at least 8 characters.' : 'Length requirement met.'}
+                  {password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)
+                    ? 'Use at least 8 characters with at least 1 letter and 1 number.'
+                    : 'Password strength requirement met.'}
                 </span>
               )}
             </label>

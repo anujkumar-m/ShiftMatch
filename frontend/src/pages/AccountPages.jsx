@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bell, PlusCircle } from 'lucide-react'
 import { workspaces } from '../data/workspaces'
-import { BackendBanner, Notice } from '../components/workspace/Widgets'
+import { Notice } from '../components/workspace/Widgets'
 import { WorkspaceSection } from '../components/workspace/Sections'
 import { useAuth } from '../context/AuthContext'
 
@@ -81,7 +81,6 @@ export function Workspace() {
         </div>
 
         <div className="ws-body">
-          <BackendBanner />
           <div className="ws-page-heading">
             <div>
               <div className="eyebrow">
