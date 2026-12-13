@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { Spinner } from '../components/workspace/Skeleton'
 
 export function getHomeRouteForRoles(roles) {
   if (!Array.isArray(roles) || roles.length === 0) return '/login'
@@ -11,7 +12,13 @@ export default function ProtectedRoute({ role, allowedRoles, children }) {
   const { user, roles, isLoading, error } = useAuth()
   const location = useLocation()
 
-  if (isLoading) return <div className="container section" role="status">Checking your session...</div>
+  if (isLoading) {
+    return (
+      <div className="container section">
+        <Spinner label="Verifying your session..." centered />
+      </div>
+    )
+  }
   if (error && error.response?.status !== 401) {
     return (
       <div className="container section empty-state">
@@ -50,7 +57,13 @@ export function WorkspaceProtectedRoute({ children }) {
 
 export function GuestOnlyRoute({ children }) {
   const { user, roles, isLoading } = useAuth()
-  if (isLoading) return <div className="container section" role="status">Checking your session...</div>
+  if (isLoading) {
+    return (
+      <div className="container section">
+        <Spinner label="Verifying your session..." centered />
+      </div>
+    )
+  }
   if (user && roles.length > 0) {
     return <Navigate to={getHomeRouteForRoles(roles)} replace />
   }

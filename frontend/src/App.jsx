@@ -5,6 +5,7 @@ import { Categories, Home, InfoPage, JobDetails, Jobs } from './pages/PublicPage
 import AuthPages from './pages/AuthPages'
 import { ChooseRole } from './pages/RolePages'
 import ProtectedRoute, { GuestOnlyRoute, WorkspaceProtectedRoute } from './routes/ProtectedRoute'
+import { Spinner } from './components/workspace/Skeleton'
 import { useAuth } from './context/AuthContext'
 
 const Workspace = lazy(() =>
@@ -13,7 +14,7 @@ const Workspace = lazy(() =>
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<div className="container section" role="status">Loading workspace...</div>}>
+    <Suspense fallback={<div className="container section"><Spinner label="Loading workspace..." centered /></div>}>
       <Routes>
         <Route path="/" element={<GuestOnlyRoute><Home /></GuestOnlyRoute>} />
         <Route path="/about" element={<InfoPage kind="about" />} />

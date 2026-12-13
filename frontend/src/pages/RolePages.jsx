@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { Spinner } from '../components/workspace/Skeleton'
 
 export function ChooseRole() {
   const { user, roles, isLoading } = useAuth()
-  if (isLoading) return <div className="container section">Checking your session...</div>
+  if (isLoading) {
+    return (
+      <div className="container section">
+        <Spinner label="Verifying your session..." centered />
+      </div>
+    )
+  }
   if (!user) {
     return (
       <div className="container section empty-state">
