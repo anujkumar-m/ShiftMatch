@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useSWR from 'swr'
 import { api, getApiErrorMessage } from '../../services/api'
@@ -448,29 +448,108 @@ export function PostJobForm() {
 }
 
 export function SettingsForm() {
+  const [prefs, setPrefs] = useState({
+    applicationUpdates: true,
+    shiftReminders: true,
+    productNews: false,
+  })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    api
+      .get('/api/users/me')
+      .then(res => {
+        if (!active) return
+        const userPrefs = res.data?.data?.user?.preferences
+        if (userPrefs) {
+          setPrefs({
+            applicationUpdates: Boolean(userPrefs.applicationUpdates ?? true),
+            shiftReminders: Boolean(userPrefs.shiftReminders ?? true),
+            productNews: Boolean(userPrefs.productNews ?? false),
+          })
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setSaved('')
+    setError('')
+    setSaving(true)
+    try {
+      await api.patch('/api/users/me', { preferences: prefs })
+      setSaved('Preferences saved.')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to save preferences.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="ws-panel" role="status">
+        Loading preferences...
+      </div>
+    )
+  }
+
   return (
-    <form
-      className="ws-form"
-      onSubmit={e => {
-        e.preventDefault()
-        setSaved('Preferences updated.')
-      }}
-    >
+    <form className="ws-form" onSubmit={handleSubmit}>
       <FormSection title="Account preferences" text="Choose how you want to hear from ShiftMatch.">
         <label className="ws-check">
-          <input type="checkbox" defaultChecked /> Application and opportunity updates
+          <input
+            type="checkbox"
+            checked={prefs.applicationUpdates}
+            onChange={e => {
+              setSaved('')
+              setPrefs(p => ({ ...p, applicationUpdates: e.target.checked }))
+            }}
+          />{' '}
+          Application and opportunity updates
         </label>
         <label className="ws-check">
-          <input type="checkbox" defaultChecked /> Shift and schedule reminders
+          <input
+            type="checkbox"
+            checked={prefs.shiftReminders}
+            onChange={e => {
+              setSaved('')
+              setPrefs(p => ({ ...p, shiftReminders: e.target.checked }))
+            }}
+          />{' '}
+          Shift and schedule reminders
         </label>
         <label className="ws-check">
-          <input type="checkbox" /> Product news and updates
+          <input
+            type="checkbox"
+            checked={prefs.productNews}
+            onChange={e => {
+              setSaved('')
+              setPrefs(p => ({ ...p, productNews: e.target.checked }))
+            }}
+          />{' '}
+          Product news and updates
         </label>
       </FormSection>
+      {error && (
+        <p className="ws-form-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="ws-form-actions">
-        <button className="button primary" type="submit">
-          Save preferences
+        <button className="button primary" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save preferences'}
         </button>
         {saved && <span role="status">{saved}</span>}
       </div>

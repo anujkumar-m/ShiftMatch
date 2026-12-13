@@ -27,6 +27,22 @@ import {
   EmployerJobsManager,
   EmployerPaymentsManager,
 } from './EmployerManager'
+import {
+  AdminCategoriesManager,
+  AdminDisputesManager,
+  AdminJobsManager,
+  AdminReportsManager,
+  AdminReviewsManager,
+  AdminUsersManager,
+  AdminVerificationsManager,
+} from './AdminManager'
+import {
+  EmployerShiftsManager,
+  NotificationsManager,
+  WorkerReviewsManager,
+  WorkerShiftsManager,
+} from './OperationsManager'
+import WorkerApplicationsManager from './WorkerApplicationsManager'
 import { DashboardSkeleton, Spinner, TableSkeleton } from './Skeleton'
 import { EmptyCard, Metrics, Status, Table } from './Widgets'
 
@@ -319,15 +335,45 @@ function Verification() {
 function Messages() {
   const [selectedId, setSelectedId] = useState(null)
   const [text, setText] = useState('')
-  const { data: conversations = [] } = useSWR('conversations', fetchConversations, {
-    shouldRetryOnError: false,
-  })
-  const activeId = selectedId || conversations[0]?.id || null
-  const { data: messages = [] } = useSWR(
-    activeId ? ['messages', activeId] : null,
-    ([, cid]) => fetchConversationMessages(cid),
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const { data: conversations = [], mutate: mutateConversations } = useSWR(
+    'conversations',
+    fetchConversations,
     { shouldRetryOnError: false }
   )
+  const activeId = selectedId || conversations[0]?.id || null
+  const { data: messages = [], mutate: mutateMessages } = useSWR(
+    activeId ? ['messages', activeId] : null,
+    ([, cid]) => fetchConversationMessages(cid),
+    { shouldRetryOnError: false, refreshInterval: 5000 }
+  )
+
+  async function selectConversation(id) {
+    setSelectedId(id)
+    setSendError('')
+    await api.patch(`/api/conversations/${encodeURIComponent(id)}/read`).catch(() => {})
+  }
+
+  async function handleSendMessage(e) {
+    e.preventDefault()
+    const content = text.trim()
+    if (!content || !activeId) return
+    setSendError('')
+    setSending(true)
+    try {
+      await api.post(`/api/conversations/${encodeURIComponent(activeId)}/messages`, {
+        content,
+        messageType: 'text',
+      })
+      setText('')
+      await Promise.all([mutateMessages(), mutateConversations()])
+    } catch (err) {
+      setSendError(getApiErrorMessage(err, 'Unable to send message.'))
+    } finally {
+      setSending(false)
+    }
+  }
 
   if (!conversations.length) {
     return (
@@ -350,7 +396,7 @@ function Messages() {
             <button
               type="button"
               key={conv.id}
-              onClick={() => setSelectedId(conv.id)}
+              onClick={() => selectConversation(conv.id)}
               className={`ws-conversation ${conv.id === activeId ? 'active' : ''}`}
               style={{ width: '100%', textAlign: 'left', border: 0, background: 'transparent' }}
             >
@@ -374,13 +420,12 @@ function Messages() {
             </div>
           ))}
         </div>
-        <form
-          className="ws-message-form"
-          onSubmit={e => {
-            e.preventDefault()
-            setText('')
-          }}
-        >
+        {sendError && (
+          <p className="ws-form-error" role="alert" style={{ margin: '0 16px 8px' }}>
+            {sendError}
+          </p>
+        )}
+        <form className="ws-message-form" onSubmit={handleSendMessage}>
           <label className="sr-only" htmlFor="ws-message-input">
             Message
           </label>
@@ -391,8 +436,8 @@ function Messages() {
             placeholder="Write a message"
             required
           />
-          <button className="button primary" type="submit">
-            <Send size={16} /> Send
+          <button className="button primary" type="submit" disabled={sending}>
+            <Send size={16} /> {sending ? 'Sending...' : 'Send'}
           </button>
         </form>
       </div>
@@ -523,15 +568,28 @@ export function WorkspaceSection({ role, section, onUnavailable }) {
   if (section === 'Settings') return <SettingsForm />
   if (section === 'Verification') return <Verification />
   if (section === 'Messages') return <Messages />
+  if (section === 'Notifications') return <NotificationsManager />
   if (section === 'Saved Jobs') return <SavedJobs />
   if (section === 'Find Jobs') return <FindJobs />
+  if (role === 'worker' && section === 'My Applications') return <WorkerApplicationsManager />
+  if (role === 'worker' && section === 'Upcoming Shifts') return <WorkerShiftsManager mode="shifts" />
+  if (role === 'worker' && section === 'Attendance') return <WorkerShiftsManager mode="attendance" />
+  if (role === 'worker' && section === 'Reviews') return <WorkerReviewsManager />
   if (role === 'employer' && section === 'Manage Jobs') return <EmployerJobsManager />
   if (role === 'employer' && section === 'Applicants') return <EmployerApplicationsManager />
   if (role === 'employer' && section === 'Shortlisted Candidates') {
     return <EmployerApplicationsManager shortlistedOnly />
   }
   if (role === 'employer' && section === 'Interviews') return <EmployerInterviewsManager />
+  if (role === 'employer' && section === 'Shift Management') return <EmployerShiftsManager />
   if (role === 'employer' && section === 'Payment Records') return <EmployerPaymentsManager />
+  if (role === 'admin' && section === 'User Management') return <AdminUsersManager />
+  if (role === 'admin' && section === 'Verification Requests') return <AdminVerificationsManager />
+  if (role === 'admin' && section === 'Job Management') return <AdminJobsManager />
+  if (role === 'admin' && section === 'Category Management') return <AdminCategoriesManager />
+  if (role === 'admin' && section === 'Reports') return <AdminReportsManager />
+  if (role === 'admin' && section === 'Disputes') return <AdminDisputesManager />
+  if (role === 'admin' && section === 'Reviews') return <AdminReviewsManager />
   if (section === 'Analytics') {
     return (
       <Suspense fallback={<div className="ws-panel" role="status">Loading charts...</div>}>

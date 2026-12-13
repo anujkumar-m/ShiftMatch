@@ -56,3 +56,21 @@ export const getEmployerShifts = asyncHandler(async (req, res) => {
     data: { shifts },
   })
 })
+
+export const getWorkerEngagements = asyncHandler(async (req, res) => {
+  const engagements = await shiftService.listMyEngagements(req.user._id, 'worker')
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Worker engagements retrieved',
+    data: { engagements },
+  })
+})
+
+export const getEmployerEngagements = asyncHandler(async (req, res) => {
+  const engagements = await shiftService.listMyEngagements(req.user._id, 'employer')
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Employer engagements retrieved',
+    data: { engagements },
+  })
+})

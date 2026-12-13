@@ -46,6 +46,7 @@ router.delete('/me/documents/:documentId', ...requireWorker, workerController.de
 router.get('/me/bookmarks', ...requireWorker, workerController.getMyBookmarks)
 router.get('/me/applications', ...requireWorker, applicationController.getWorkerApplications)
 router.get('/me/interviews', ...requireWorker, interviewController.getWorkerInterviews)
+router.get('/me/engagements', ...requireWorker, shiftController.getWorkerEngagements)
 router.get('/me/shifts', ...requireWorker, shiftController.getWorkerShifts)
 router.get('/me/attendance', ...requireWorker, attendanceController.getWorkerAttendance)
 router.get('/me/payments', ...requireWorker, paymentController.getWorkerPayments)

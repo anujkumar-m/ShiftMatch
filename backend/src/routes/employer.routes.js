@@ -43,6 +43,7 @@ router.post(
 )
 router.get('/me/applications', ...requireEmployer, applicationController.getEmployerApplications)
 router.get('/me/interviews', ...requireEmployer, interviewController.getEmployerInterviews)
+router.get('/me/engagements', ...requireEmployer, shiftController.getEmployerEngagements)
 router.get('/me/shifts', ...requireEmployer, shiftController.getEmployerShifts)
 router.get('/me/attendance', ...requireEmployer, attendanceController.getEmployerAttendance)
 router.get('/me/payments', ...requireEmployer, paymentController.getEmployerPayments)

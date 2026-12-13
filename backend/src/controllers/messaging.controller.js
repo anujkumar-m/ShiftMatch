@@ -57,3 +57,16 @@ export const markConversationRead = asyncHandler(async (req, res) => {
     data,
   })
 })
+
+export const sendMessage = asyncHandler(async (req, res) => {
+  const message = await messagingService.sendMessageInConversation(
+    req.params.conversationId,
+    req.user._id,
+    req.body
+  )
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.CREATED,
+    message: 'Message sent',
+    data: { message },
+  })
+})

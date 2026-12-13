@@ -218,3 +218,19 @@ export async function listEmployerShifts(employerId) {
   const shifts = await Shift.find({ employer: employerId }).sort({ shiftDate: 1, startTime: 1 })
   return shifts.map(s => s.toSafeObject())
 }
+
+export async function listMyEngagements(userId, role) {
+  const filter = role === 'employer' ? { employer: userId } : { worker: userId }
+  const engagements = await Engagement.find(filter)
+    .populate('job', 'title location paymentAmount paymentType')
+    .populate('worker', 'fullName email')
+    .populate('employer', 'fullName email')
+    .sort({ createdAt: -1 })
+
+  return engagements.map(e => ({
+    ...e.toSafeObject(),
+    jobTitle: e.job?.title || 'Engagement',
+    workerName: e.worker?.fullName || 'Worker',
+    employerName: e.employer?.fullName || 'Employer',
+  }))
+}

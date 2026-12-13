@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Edit3,
+  Eye,
   PlusCircle,
   Trash2,
   UserCheck,
@@ -173,8 +174,27 @@ export function EmployerJobsManager() {
 
 export function EmployerApplicationsManager({ shortlistedOnly = false }) {
   const [interviewTarget, setInterviewTarget] = useState(null)
+  const [viewingApp, setViewingApp] = useState(null)
+  const [workerProfile, setWorkerProfile] = useState(null)
+  const [loadingProfile, setLoadingProfile] = useState(false)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+
+  async function openApplicantDetails(app) {
+    setViewingApp(app)
+    setWorkerProfile(null)
+    const workerId = app.worker?.id || app.worker
+    if (!workerId || typeof workerId !== 'string') return
+    setLoadingProfile(true)
+    try {
+      const res = await api.get(`/api/workers/${encodeURIComponent(workerId)}`)
+      setWorkerProfile(res.data?.data?.profile || null)
+    } catch {
+      setWorkerProfile(null)
+    } finally {
+      setLoadingProfile(false)
+    }
+  }
 
   const { data: applications = [], isLoading, mutate } = useSWR(
     'emp-applications',
@@ -183,7 +203,9 @@ export function EmployerApplicationsManager({ shortlistedOnly = false }) {
   )
 
   const visible = shortlistedOnly
-    ? applications.filter(a => ['shortlisted', 'interview_scheduled', 'accepted'].includes(a.status))
+    ? applications.filter(a =>
+        ['shortlisted', 'interview_scheduled', 'accepted', 'selected'].includes(a.status)
+      )
     : applications
 
   async function updateStatus(appId, status) {
@@ -256,6 +278,9 @@ export function EmployerApplicationsManager({ shortlistedOnly = false }) {
                   <td><Status value={app.status} /></td>
                   <td>
                     <div className="ws-row-actions">
+                      <button type="button" onClick={() => openApplicantDetails(app)}>
+                        <Eye size={14} /> View
+                      </button>
                       {app.status === 'pending' && (
                         <button type="button" onClick={() => updateStatus(app.id, 'shortlisted')}>
                           <UserCheck size={14} /> Shortlist
@@ -268,8 +293,8 @@ export function EmployerApplicationsManager({ shortlistedOnly = false }) {
                       )}
                       {['pending', 'reviewed', 'shortlisted', 'interview_scheduled'].includes(app.status) && (
                         <>
-                          <button type="button" onClick={() => updateStatus(app.id, 'accepted')}>
-                            <CheckCircle2 size={14} /> Accept
+                          <button type="button" onClick={() => updateStatus(app.id, 'selected')}>
+                            <CheckCircle2 size={14} /> Select
                           </button>
                           <button type="button" onClick={() => updateStatus(app.id, 'rejected')}>
                             <XCircle size={14} /> Reject
@@ -283,6 +308,117 @@ export function EmployerApplicationsManager({ shortlistedOnly = false }) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {viewingApp && (
+        <Dialog
+          title={viewingApp.worker?.fullName || 'Applicant Details'}
+          onClose={() => {
+            setViewingApp(null)
+            setWorkerProfile(null)
+          }}
+        >
+          <div className="eyebrow">APPLICATION DETAILS</div>
+          <div className="ws-detail-list">
+            <div>
+              <span>Candidate</span>
+              <strong>{viewingApp.worker?.fullName || 'Worker'}</strong>
+            </div>
+            {viewingApp.worker?.email && (
+              <div>
+                <span>Email</span>
+                <strong>{viewingApp.worker.email}</strong>
+              </div>
+            )}
+            <div>
+              <span>Opportunity</span>
+              <strong>{viewingApp.job?.title || '—'}</strong>
+            </div>
+            <div>
+              <span>Status</span>
+              <Status value={viewingApp.status} />
+            </div>
+            <div>
+              <span>Applied on</span>
+              <strong>
+                {viewingApp.appliedAt ? new Date(viewingApp.appliedAt).toLocaleString() : '—'}
+              </strong>
+            </div>
+            {viewingApp.applicationMessage && (
+              <div>
+                <span>Message</span>
+                <strong>{viewingApp.applicationMessage}</strong>
+              </div>
+            )}
+            {viewingApp.relevantSkills?.length > 0 && (
+              <div>
+                <span>Relevant skills</span>
+                <strong>{viewingApp.relevantSkills.join(', ')}</strong>
+              </div>
+            )}
+          </div>
+
+          {loadingProfile ? (
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '12px 0' }}>
+              Loading worker profile...
+            </p>
+          ) : (
+            workerProfile && (
+              <>
+                <div className="eyebrow" style={{ marginTop: '16px' }}>
+                  WORKER PROFILE
+                </div>
+                <div className="ws-detail-list">
+                  {workerProfile.headline && (
+                    <div>
+                      <span>Headline</span>
+                      <strong>{workerProfile.headline}</strong>
+                    </div>
+                  )}
+                  {workerProfile.description && (
+                    <div>
+                      <span>About</span>
+                      <strong>{workerProfile.description}</strong>
+                    </div>
+                  )}
+                  {workerProfile.skills?.length > 0 && (
+                    <div>
+                      <span>Skills</span>
+                      <strong>
+                        {workerProfile.skills
+                          .map(s => `${s.name}${s.yearsOfExperience ? ` (${s.yearsOfExperience}y)` : ''}`)
+                          .join(', ')}
+                      </strong>
+                    </div>
+                  )}
+                  {workerProfile.languages?.length > 0 && (
+                    <div>
+                      <span>Languages</span>
+                      <strong>{workerProfile.languages.join(', ')}</strong>
+                    </div>
+                  )}
+                  {workerProfile.qualifications?.length > 0 && (
+                    <div>
+                      <span>Qualifications</span>
+                      <strong>{workerProfile.qualifications.map(q => q.title).join(', ')}</strong>
+                    </div>
+                  )}
+                </div>
+              </>
+            )
+          )}
+
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setViewingApp(null)
+              setWorkerProfile(null)
+            }}
+          >
+            Close
+          </button>
+        </Dialog>
       )}
 
       {interviewTarget && (

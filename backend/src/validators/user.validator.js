@@ -18,6 +18,13 @@ export const updateProfileSchema = z.object({
         .nullable()
         .optional(),
       profileImage: z.string().trim().url('Profile image must be a valid URL').nullable().optional(),
+      preferences: z
+        .object({
+          applicationUpdates: z.boolean().optional(),
+          shiftReminders: z.boolean().optional(),
+          productNews: z.boolean().optional(),
+        })
+        .optional(),
     })
     .strict('Protected or unknown fields cannot be modified through profile update'),
 })

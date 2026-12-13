@@ -12,6 +12,7 @@ import PaymentRecord from '../models/paymentRecord.model.js'
 import Report from '../models/report.model.js'
 import Review from '../models/review.model.js'
 import Session from '../models/session.model.js'
+import Shift from '../models/shift.model.js'
 import User from '../models/user.model.js'
 import Verification from '../models/verification.model.js'
 import WorkerProfile from '../models/workerProfile.model.js'
@@ -61,6 +62,110 @@ export async function getAdminAnalytics() {
     totalAdmins: 0,
   }
 
+  const sixMonthsAgo = new Date()
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5)
+  sixMonthsAgo.setDate(1)
+  sixMonthsAgo.setHours(0, 0, 0, 0)
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const monthBuckets = []
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date()
+    d.setDate(1)
+    d.setMonth(d.getMonth() - i)
+    monthBuckets.push({
+      year: d.getFullYear(),
+      month: d.getMonth() + 1,
+      label: monthNames[d.getMonth()],
+    })
+  }
+
+  const groupByMonth = (model, dateField = 'createdAt', match = {}) =>
+    model.aggregate([
+      { $match: { ...match, [dateField]: { $gte: sixMonthsAgo } } },
+      {
+        $group: {
+          _id: { year: { $year: `$${dateField}` }, month: { $month: `$${dateField}` } },
+          count: { $sum: 1 },
+        },
+      },
+    ])
+
+  const [
+    userMonthly,
+    jobMonthly,
+    appMonthly,
+    shiftMonthly,
+    jobsByCategoryAgg,
+    jobsByLocationAgg,
+    verificationBreakdownAgg,
+  ] = await Promise.all([
+    groupByMonth(User),
+    groupByMonth(Job, 'createdAt', { isDeleted: false }),
+    groupByMonth(JobApplication, 'appliedAt'),
+    groupByMonth(Shift, 'shiftDate'),
+    Job.aggregate([
+      { $match: { isDeleted: false } },
+      { $group: { _id: '$category', value: { $sum: 1 } } },
+      { $sort: { value: -1 } },
+      { $limit: 6 },
+      {
+        $lookup: {
+          from: 'jobcategories',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'cat',
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          name: { $ifNull: [{ $arrayElemAt: ['$cat.name', 0] }, 'Other'] },
+          value: 1,
+        },
+      },
+    ]),
+    Job.aggregate([
+      { $match: { isDeleted: false } },
+      {
+        $group: {
+          _id: { $ifNull: ['$location.city', { $ifNull: ['$location.label', 'Unspecified'] }] },
+          value: { $sum: 1 },
+        },
+      },
+      { $sort: { value: -1 } },
+      { $limit: 6 },
+      { $project: { _id: 0, name: '$_id', value: 1 } },
+    ]),
+    EmployerProfile.aggregate([
+      { $group: { _id: { $ifNull: ['$verificationStatus', 'unverified'] }, value: { $sum: 1 } } },
+      { $project: { _id: 0, name: '$_id', value: 1 } },
+    ]),
+  ])
+
+  const toMap = rows => {
+    const map = new Map()
+    for (const r of rows) {
+      map.set(`${r._id.year}-${r._id.month}`, r.count)
+    }
+    return map
+  }
+  const uMap = toMap(userMonthly)
+  const jMap = toMap(jobMonthly)
+  const aMap = toMap(appMonthly)
+  const sMap = toMap(shiftMonthly)
+
+  const monthlyTrend = monthBuckets.map(b => {
+    const key = `${b.year}-${b.month}`
+    return {
+      month: b.label,
+      registrations: uMap.get(key) || 0,
+      jobs: jMap.get(key) || 0,
+      applications: aMap.get(key) || 0,
+      shifts: sMap.get(key) || 0,
+    }
+  })
+
   return {
     totalUsers: counts.totalUsers,
     totalWorkers: counts.totalWorkers,
@@ -73,6 +178,10 @@ export async function getAdminAnalytics() {
     pendingVerifications,
     reports: openReports,
     disputes: openDisputes,
+    monthlyTrend,
+    jobsByCategory: jobsByCategoryAgg,
+    jobsByLocation: jobsByLocationAgg,
+    verificationBreakdown: verificationBreakdownAgg,
   }
 }
 

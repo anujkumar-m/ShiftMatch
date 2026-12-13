@@ -12,6 +12,15 @@ export async function updateCurrentUserProfile(user, updates) {
       user[field] = updates[field]
     }
   }
+  if (updates.preferences && typeof updates.preferences === 'object') {
+    user.preferences = {
+      applicationUpdates:
+        updates.preferences.applicationUpdates ?? user.preferences?.applicationUpdates ?? true,
+      shiftReminders:
+        updates.preferences.shiftReminders ?? user.preferences?.shiftReminders ?? true,
+      productNews: updates.preferences.productNews ?? user.preferences?.productNews ?? false,
+    }
+  }
   await user.save()
   return user.toSafeObject()
 }

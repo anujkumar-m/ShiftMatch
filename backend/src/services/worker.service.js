@@ -70,6 +70,12 @@ export async function updateMyAvailability(userId, payload) {
   if (typeof payload.isAvailableNow === 'boolean') {
     profile.availability.isAvailableNow = payload.isAvailableNow
   }
+  if (typeof payload.timezone === 'string' && payload.timezone.trim()) {
+    profile.availability.timezone = payload.timezone.trim()
+  }
+  if (Array.isArray(payload.unavailableDates)) {
+    profile.availability.unavailableDates = [...new Set(payload.unavailableDates)].sort()
+  }
   if (Array.isArray(payload.shiftPreferences)) {
     profile.availability.shiftPreferences = payload.shiftPreferences
   }

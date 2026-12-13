@@ -104,6 +104,11 @@ const userSchema = new mongoose.Schema(
       select: false,
       default: null,
     },
+    preferences: {
+      applicationUpdates: { type: Boolean, default: true },
+      shiftReminders: { type: Boolean, default: true },
+      productNews: { type: Boolean, default: false },
+    },
   },
   {
     timestamps: true,
@@ -140,6 +145,11 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     accountStatus: this.accountStatus,
     emailVerified: this.emailVerified,
     phoneVerified: this.phoneVerified,
+    preferences: {
+      applicationUpdates: this.preferences?.applicationUpdates ?? true,
+      shiftReminders: this.preferences?.shiftReminders ?? true,
+      productNews: this.preferences?.productNews ?? false,
+    },
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   }

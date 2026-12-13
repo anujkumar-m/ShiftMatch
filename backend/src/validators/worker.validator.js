@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EMPLOYMENT_TYPES, PAYMENT_TYPES } from '../constants/jobs.js'
 import { DOCUMENT_TYPES, QUALIFICATION_CATEGORIES } from '../constants/profiles.js'
 
 const skillItem = z.object({
@@ -55,12 +56,12 @@ export const updateWorkerProfileSchema = z.object({
       languages: z.array(z.string().trim().min(1).max(50)).optional(),
       preferredCategories: z.array(z.string().trim().min(1).max(80)).optional(),
       preferredEmploymentTypes: z
-        .array(z.enum(['Full-time', 'Part-time', 'Contract', 'Temporary']))
+        .array(z.enum(EMPLOYMENT_TYPES))
         .optional(),
       expectedPay: z
         .object({
           amount: z.coerce.number().min(0).nullable().optional(),
-          basis: z.enum(['hour', 'day', 'week', 'month', 'project']).optional(),
+          basis: z.enum(PAYMENT_TYPES).optional(),
           currency: z.string().trim().max(10).optional(),
         })
         .optional(),
@@ -80,8 +81,13 @@ export const updateWorkerProfileSchema = z.object({
 export const updateAvailabilitySchema = z.object({
   body: z.object({
     isAvailableNow: z.boolean().optional(),
+    timezone: z.string().trim().max(80).optional(),
+    unavailableDates: z
+      .array(z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD date format'))
+      .max(366)
+      .optional(),
     shiftPreferences: z
-      .array(z.enum(['Morning shift', 'Day shift', 'Evening shift', 'Flexible shift']))
+      .array(z.enum(['Morning shift', 'Day shift', 'Evening shift', 'Night shift', 'Flexible shift']))
       .optional(),
     weeklySchedule: z
       .record(
@@ -89,6 +95,14 @@ export const updateAvailabilitySchema = z.object({
           available: z.boolean(),
           from: z.string().trim().max(10).optional(),
           to: z.string().trim().max(10).optional(),
+          windows: z
+            .array(
+              z.object({
+                start: z.string().trim().max(10),
+                end: z.string().trim().max(10),
+              })
+            )
+            .optional(),
         })
       )
       .optional(),

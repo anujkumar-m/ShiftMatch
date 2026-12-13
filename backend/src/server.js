@@ -10,9 +10,7 @@ async function startServer() {
   try {
     const conn = await connectDB()
     if (conn) {
-      console.info(
-        `Database ready: MongoDB connected to "${conn.connection.name}" at ${conn.connection.host}`
-      )
+      console.info(`Database ready: MongoDB connected to "${conn.connection.name}"`)
     }
   } catch (error) {
     if (env.NODE_ENV === 'production') {

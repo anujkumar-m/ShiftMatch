@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { EMPLOYMENT_TYPES, PAYMENT_TYPES } from '../constants/jobs.js'
 import { DOCUMENT_TYPES, QUALIFICATION_CATEGORIES } from '../constants/profiles.js'
 import { getPrivateFileAccessUrl } from '../services/storage.service.js'
 
@@ -96,7 +97,7 @@ const workerProfileSchema = new mongoose.Schema(
       type: [
         {
           type: String,
-          enum: ['Full-time', 'Part-time', 'Contract', 'Temporary'],
+          enum: EMPLOYMENT_TYPES,
         },
       ],
       default: [],
@@ -105,7 +106,7 @@ const workerProfileSchema = new mongoose.Schema(
       amount: { type: Number, min: 0, default: null },
       basis: {
         type: String,
-        enum: ['hour', 'day', 'week', 'month', 'project'],
+        enum: PAYMENT_TYPES,
         default: 'day',
       },
       currency: { type: String, trim: true, default: 'INR' },
@@ -125,11 +126,13 @@ const workerProfileSchema = new mongoose.Schema(
     maximumTravelDistance: { type: Number, min: 1, max: 500, default: 25 },
     availability: {
       isAvailableNow: { type: Boolean, default: true },
+      timezone: { type: String, trim: true, default: 'UTC' },
+      unavailableDates: { type: [String], default: [] },
       shiftPreferences: {
         type: [
           {
             type: String,
-            enum: ['Morning shift', 'Day shift', 'Evening shift', 'Flexible shift'],
+            enum: ['Morning shift', 'Day shift', 'Evening shift', 'Night shift', 'Flexible shift'],
           },
         ],
         default: ['Flexible shift'],
@@ -140,6 +143,16 @@ const workerProfileSchema = new mongoose.Schema(
           available: { type: Boolean, default: true },
           from: { type: String, default: '09:00' },
           to: { type: String, default: '17:00' },
+          windows: {
+            type: [
+              {
+                _id: false,
+                start: { type: String, trim: true },
+                end: { type: String, trim: true },
+              },
+            ],
+            default: undefined,
+          },
         },
         default: {},
       },

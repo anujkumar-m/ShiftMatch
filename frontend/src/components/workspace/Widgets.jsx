@@ -64,6 +64,7 @@ export function Status({ value }) {
     'contact verified',
     'approved',
     'accepted',
+    'selected',
     'completed',
     'read',
     'checked_out',
@@ -72,7 +73,8 @@ export function Status({ value }) {
     : ['shortlisted', 'scheduled', 'interview', 'interview_scheduled', 'in review', 'under_review', 'pending confirmation', 'in_progress'].includes(key)
       ? 'blue'
       : 'muted'
-  return <span className={`ws-status ${tone}`}>{value}</span>
+  const display = key === 'accepted' ? 'selected' : value
+  return <span className={`ws-status ${tone}`}>{display}</span>
 }
 
 export function Table({ table, onUnavailable, createAction }) {

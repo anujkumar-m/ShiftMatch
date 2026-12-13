@@ -280,10 +280,19 @@ export async function updateApplicationStatusByEmployer(employerId, applicationI
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Associated job not found')
   }
 
-  if (status === APPLICATION_STATUSES.ACCEPTED) {
+  const isAcceptedOrSelected =
+    status === APPLICATION_STATUSES.ACCEPTED || status === APPLICATION_STATUSES.SELECTED
+
+  if (isAcceptedOrSelected) {
     const acceptedCount = await JobApplication.countDocuments({
       job: job._id,
-      status: { $in: [APPLICATION_STATUSES.ACCEPTED, APPLICATION_STATUSES.COMPLETED] },
+      status: {
+        $in: [
+          APPLICATION_STATUSES.ACCEPTED,
+          APPLICATION_STATUSES.SELECTED,
+          APPLICATION_STATUSES.COMPLETED,
+        ],
+      },
     })
     if (acceptedCount >= job.openings) {
       throw new ApiError(
@@ -304,7 +313,7 @@ export async function updateApplicationStatusByEmployer(employerId, applicationI
   })
   await application.save()
 
-  if (status === APPLICATION_STATUSES.ACCEPTED) {
+  if (isAcceptedOrSelected) {
     const existingEngagement = await Engagement.findOne({ application: application._id })
     if (existingEngagement) {
       engagement = existingEngagement.toSafeObject()
@@ -329,10 +338,9 @@ export async function updateApplicationStatusByEmployer(employerId, applicationI
 
   await createNotification({
     userId: application.worker,
-    type:
-      status === APPLICATION_STATUSES.ACCEPTED
-        ? NOTIFICATION_TYPES.APPLICATION_ACCEPTED
-        : NOTIFICATION_TYPES.APPLICATION_UPDATE,
+    type: isAcceptedOrSelected
+      ? NOTIFICATION_TYPES.APPLICATION_ACCEPTED
+      : NOTIFICATION_TYPES.APPLICATION_UPDATE,
     title: `Application ${status}`,
     message: `Your application for ${job.title} is now ${status}.`,
     relatedResource: { resourceType: 'JobApplication', resourceId: String(application._id) },
