@@ -1,27 +1,29 @@
 # ShiftMatch — Part-Time & Shift-Based Job Finder Platform
 
-ShiftMatch is a full-stack, location-based job marketplace built to connect part-time, shift-based, hourly, daily-wage, and flexible job seekers (**Workers**) with local businesses and individual hirers (**Employers**), backed by **TrustShield** verification and **Administrator** moderation.
+ShiftMatch is a full-stack, location-based job marketplace connecting part-time, shift-based, hourly, daily-wage, and flexible job seekers (**Workers**) with local businesses and individual hirers (**Employers**), backed by **TrustShield** verification, **Brevo** email OTP authentication, **Supabase Storage**, and **Administrator** moderation.
 
 ---
 
 ## Key Features
 
 ### For Part-Time & Shift Workers
-- **Location-Based Job Discovery**: Search part-time, hourly, weekend, daily-wage, and shift-based opportunities by keyword, category, state/district/city, radius (`2dsphere` geospatial queries), and pay range, with interactive map view (Leaflet).
-- **Worker Profile & Qualifications**: Manage skills, experience, expected pay, preferred job categories/employment types, and category-specific credentials (driving licence, security, healthcare, trade).
-- **Real-Time Availability & Calendar**: Set weekly recurring time windows, timezone, shift preferences, immediate joining status, and specific unavailable dates.
-- **Applications & Interview Tracking**: Apply to jobs, track application statuses (`pending`, `reviewed`, `shortlisted`, `interview_scheduled`, `selected`, `rejected`, `withdrawn`, `completed`), and view scheduled interview details.
-- **Shifts, Attendance & Earnings**: Check in and check out of scheduled shifts with backend-calculated hours, view payment tracking records, submit reviews for completed engagements, and manage saved jobs.
+- **Location-Based Job Discovery**: Search opportunities by keyword, category, state/district/city, radius (`2dsphere` geospatial queries), and pay range, with interactive map view (Leaflet).
+- **Worker Profile & Qualifications**: Manage skills, experience, expected pay, preferred categories/employment types, and category-specific credentials.
+- **Real-Time Availability & Calendar**: Set recurring weekly time windows, timezone, shift preferences, immediate joining status, and unavailable dates.
+- **Applications & Interview Tracking**: Apply to jobs, track statuses (`pending`, `reviewed`, `shortlisted`, `interview_scheduled`, `selected`, `rejected`, `withdrawn`, `completed`), and view scheduled interview details.
+- **Shifts, Attendance & Earnings**: Check in and check out of scheduled shifts with backend-calculated hours, track payment records, submit reviews for completed engagements, and manage saved jobs.
 
 ### For Employers & Hirers
-- **Business Profile & TrustShield Verification**: Supports formal companies as well as small shops, restaurants, households, event organizers, and individual hirers without forcing GSTIN for informal employers.
-- **Job Posting & Lifecycle Management**: Create, preview, publish, pause, edit, mark filled, or close part-time and shift listings with cascading location selection.
+- **Business Profile & TrustShield Verification**: Supports formal companies as well as shops, restaurants, households, event organizers, and individual hirers without forcing GSTIN for informal employers.
+- **Job Posting & Lifecycle Management**: Create, preview, publish, pause, edit, mark filled, or close listings with cascading state/district/city/pincode selection.
 - **Applicant & Hiring Pipeline**: View applicant details, shortlist candidates, schedule interviews, select applicants (automatically creating engagements while respecting vacancy limits), schedule shifts, and record payment updates.
 
-### Platform Moderation & Real-Time Features
-- **Role-Based Access Control (RBAC)**: Cookie-based JWT authentication with rotating refresh tokens, dual-role accounts (`worker` + `employer` role switching), and protected admin routes.
-- **Messaging & Notifications**: Real-time notifications and messaging powered by Socket.IO and REST APIs.
-- **Admin Dashboard & Analytics**: Live MongoDB aggregation analytics, user management, TrustShield verification review, job/review moderation, category management, reports, and dispute resolution.
+### Security & Platform Operations
+- **Authentication & Session Management**: HTTP-only cookie JWT authentication (`accessToken`, rotating `refreshToken`), CSRF double-submit protection, session expiry handling, and multi-device logout (`/api/auth/logout-all`).
+- **Pre-Submit Email OTP**: Brevo transactional email OTP verification before account registration and onboarding submission.
+- **Private Document Storage**: Supabase Storage for verification documents, resumes, and profile files with owner/admin-only access via `/api/files/private`.
+- **Real-Time Messaging & Notifications**: Socket.IO + REST messaging and notifications.
+- **Admin Dashboard & Analytics**: Live MongoDB aggregation analytics, user management, TrustShield verification review with document inspection, job/review moderation, category CRUD, reports, and dispute resolution.
 
 ---
 
@@ -29,31 +31,30 @@ ShiftMatch is a full-stack, location-based job marketplace built to connect part
 
 ```text
 shiftmatch/
-├── frontend/                 # React + Vite frontend application
+├── frontend/                 # React 19 + Vite SPA
+│   ├── public/               # Static public assets
 │   ├── src/
-│   │   ├── components/       # Shared UI, job discovery, location, and workspace managers
-│   │   ├── context/          # AuthContext & session state
-│   │   ├── data/             # Workspace navigation and static reference data
+│   │   ├── components/       # UI, discovery, OTP, onboarding, and workspace managers
+│   │   ├── context/          # AuthContext & JWT session expiry tracking
+│   │   ├── data/             # Workspace navigation and category metadata
 │   │   ├── pages/            # Public, Auth, Jobs, Role, and Workspace pages
 │   │   ├── routes/           # Role-protected route guards
-│   │   └── services/         # Axios API client, auth, location, and workspace services
-│   └── package.json
+│   │   └── services/         # Axios client, auth, location, and workspace services
+│   ├── vercel.json
+│   └── vite.config.js
 │
-├── backend/                  # Node.js + Express + MongoDB backend API
+├── backend/                  # Node.js + Express + MongoDB API
 │   ├── src/
-│   │   ├── config/           # Environment validation, MongoDB connection, Cloudinary
+│   │   ├── config/           # Env validation, MongoDB pooling, Cloudinary
 │   │   ├── constants/        # Roles, job categories, hiring & governance enums
 │   │   ├── controllers/      # Route handlers
-│   │   ├── middleware/       # Auth, RBAC, rate limiting, Zod validation, file uploads
-│   │   ├── models/           # Mongoose schemas (User, WorkerProfile, EmployerProfile, Job, etc.)
-│   │   ├── routes/           # REST API route definitions
-│   │   ├── scripts/          # Database seed script
-│   │   ├── services/         # Business logic & smart matching engine
+│   │   ├── middleware/       # Auth, RBAC, CSRF, rate limiting, NoSQL sanitization, uploads
+│   │   ├── models/           # Mongoose schemas & indexes
+│   │   ├── routes/           # REST API routes
+│   │   ├── services/         # Business logic, Brevo email, Supabase storage, matching
 │   │   ├── sockets/          # Socket.IO real-time messaging & notifications
-│   │   ├── utils/            # Security, token, error, and response utilities
+│   │   ├── utils/            # Security, token, cookie, error, and response helpers
 │   │   └── validators/       # Zod request validation schemas
-│   ├── docs/                 # API, integration, and testing documentation
-│   ├── tests/                # Stage-by-stage automated test suites
 │   └── package.json
 │
 └── README.md
@@ -61,27 +62,9 @@ shiftmatch/
 
 ---
 
-## Tech Stack
+## Environment Configuration
 
-- **Frontend**: React 19, Vite, React Router, Axios, SWR, React Hook Form, Recharts, Leaflet / React-Leaflet, Lucide Icons, Socket.IO Client
-- **Backend**: Node.js (20+), Express.js, MongoDB & Mongoose, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Zod, Helmet, CORS, Socket.IO, Multer / Cloudinary
-
----
-
-## Getting Started
-
-### Prerequisites
-- Node.js `>= 20.0.0`
-- MongoDB (Local instance or MongoDB Atlas)
-
-### 1. Backend Setup
-
-```bash
-cd backend
-npm install
-```
-
-Create `backend/.env` from `backend/.env.example`:
+### Backend (`backend/.env` from `backend/.env.example`)
 
 ```env
 PORT=5000
@@ -97,55 +80,118 @@ JWT_REFRESH_EXPIRES_IN=7d
 
 COOKIE_SECURE=false
 COOKIE_SAME_SITE=lax
+
+# Supabase Storage (Private bucket)
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+SUPABASE_STORAGE_BUCKET=shiftmatch-uploads
+
+# Brevo Transactional Email (OTP)
+BREVO_API_KEY=your_brevo_api_key
+BREVO_API_URL=https://api.brevo.com/v3/smtp/email
+BREVO_SENDER_EMAIL=your_verified_sender_email
+BREVO_SENDER_NAME=ShiftMatch
+
+# Location APIs
+LOCATION_COUNTRIES_API_URL=https://countriesnow.space/api/v0.1/countries
+LOCATION_DISTRICTS_API_URL=https://raw.githubusercontent.com/sab99r/Indian-States-And-Districts/master/states-and-districts.json
+LOCATION_PINCODE_API_URL=https://api.postalpincode.in
+LOCATION_NOMINATIM_API_URL=https://nominatim.openstreetmap.org
 ```
 
-*(Optional: configure `CLOUDINARY_*` for cloud file storage and `EMAIL_*` for SMTP email delivery.)*
-
-Start the backend development server:
-
-```bash
-npm run dev
-```
-
-Optional — seed sample marketplace data:
-
-```bash
-npm run seed
-```
-
-### 2. Frontend Setup
-
-```bash
-cd frontend
-npm install
-```
-
-Ensure `frontend/.env` points to the backend API:
+### Frontend (`frontend/.env` from `frontend/.env.example`)
 
 ```env
 VITE_API_BASE_URL=http://localhost:5000
+VITE_LOCATION_API_PATH=/api/locations
 ```
-
-Start the frontend development server:
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser.
 
 ---
 
-## Available Scripts
+## Local Development
 
-### Backend (`backend/`)
-- `npm run dev` — Run API server with Nodemon
-- `npm start` — Run API server in production mode
-- `npm run seed` — Seed initial categories and sample accounts/jobs
-- `npm test` — Run backend test suites (`auth`, `stage3`–`stage7`)
-- `npm run test:integration` — Run Stage 8 Vitest integration suite
+```bash
+# 1. Backend
+cd backend
+npm install
+npm run dev
 
-### Frontend (`frontend/`)
-- `npm run dev` — Start Vite dev server
-- `npm run build` — Build production bundle
-- `npm start` — Preview production build
+# 2. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+---
+
+## Production Deployment
+
+### Vercel (Frontend) + Render / Railway (Backend)
+
+1. **Backend (Render / Railway / VPS)**:
+   - Root directory: `backend`
+   - Start command: `npm start` (`node src/server.js`)
+   - Health check path: `/api/health` and `/api/health/db`
+   - Set `NODE_ENV=production`, `CLIENT_URL=https://your-frontend.vercel.app`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none` (if frontend and backend are on different domains).
+2. **Frontend (Vercel)**:
+   - Root directory: `frontend`
+   - Build command: `npm run build`
+   - Output directory: `dist`
+   - `frontend/vercel.json` handles SPA rewrites (`/(.*) -> /index.html`).
+   - Set `VITE_API_BASE_URL=https://your-backend-domain.com` and `VITE_LOCATION_API_PATH=/api/locations`.
+
+---
+
+## Troubleshooting
+
+- **Brevo `401 unauthorized` IP error**: Add your server IP or deactivate **Authorized IPs** for API keys in Brevo (`Security → Authorised IPs`).
+- **Cross-domain auth cookies not persisting in production**: Ensure `CLIENT_URL` matches the exact frontend origin (no trailing slash), `COOKIE_SECURE=true`, and `COOKIE_SAME_SITE=none` over HTTPS.
+- **File uploads failing (`503`)**: Create a private bucket in Supabase Storage matching `SUPABASE_STORAGE_BUCKET` and set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`.
+
+---
+
+## Known Limitations
+
+- **External Services Required**: Live OTP emails require a valid `BREVO_API_KEY` (with your server IP authorized or API IP blocking deactivated in Brevo), and private document uploads require a configured Supabase Storage bucket (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+- **Location Lookup Dependency**: State, district, city, and pincode suggestions rely on external public APIs (`raw.githubusercontent.com`, `api.postalpincode.in`, `nominatim.openstreetmap.org`).
+- **Payment Tracking Only**: ShiftMatch records and tracks payment statuses (`pending`, `paid`, `partially_paid`) for transparency; it does not process live financial transfers or hold funds in escrow.
+
+---
+
+## Screenshots & Demonstration
+
+- **Repository**: `https://github.com/anujkumar-m/ShiftMatch.git`
+- **User Flows Demonstrated**:
+  1. **Public Landing & Discovery**: Role-focused overview, login/registration with Brevo email OTP verification.
+  2. **Form-Only Onboarding**: New workers complete their profile before accessing the dashboard; new employers complete Business Profile + TrustShield verification.
+  3. **Cascading Location Search**: State -> District -> City/Pincode filtering and Leaflet map view.
+  4. **Hiring, Shifts & Attendance**: Employers shortlist, schedule interviews, select candidates, schedule shifts, and track payments; workers check in/out and submit reviews.
+  5. **Admin Governance**: Live MongoDB analytics charts, user/job/review moderation, and TrustShield request inspection modal with uploaded proof viewing.
+
+---
+
+## AI Development Experience (Code0)
+
+The **Code0 VS Code Extension** was used as an engineering assistant during development, with all generated code independently reviewed, tested, and verified:
+
+1. **Authentication, RBAC & Session Expiry**
+   - **How Code0 helped**: Assisted in structuring HTTP-only cookie JWT middleware, rotating refresh tokens, and multi-device session revocation (`/api/auth/logout-all`).
+   - **Independent verification**: Tested login, token refresh, session listing, and `401` rejection after `logout-all` against MongoDB.
+   - **Outcome**: Secure role-based authentication (`worker`, `employer`, `admin`) with automatic client-side session expiry redirects.
+
+2. **Brevo Email OTP & Onboarding Gate**
+   - **How Code0 helped**: Helped design the `OtpChallenge` TTL schema, Brevo transactional API integration, and the form-only `OnboardingGate` component.
+   - **Independent verification**: Tested `POST /api/auth/otp/send`, invalid vs. valid `POST /api/auth/otp/verify`, and verified `emailVerified: true` on registration, plus resolved Brevo IP authorization (`401`) and modal focus retention while typing.
+   - **Outcome**: Verified email OTP flow before form submission and strict onboarding enforcement.
+
+3. **Cascading Location Proxy & Geospatial Job Discovery**
+   - **How Code0 helped**: Assisted in moving location APIs into `.env`, building the backend `/api/locations` proxy with caching, and ranking prefix matches.
+   - **Independent verification**: Tested `/api/locations/states`, `/api/locations/districts`, and `/api/locations/pincode/:pincode` responses across multiple Indian states (including full 32-district Tamil Nadu and 75-district Uttar Pradesh lists).
+   - **Outcome**: Reliable, non-hardcoded State -> District -> City/Pincode selection without browser CORS/rate-limit issues.
+
+4. **Production Build Optimization & Security Hardening**
+   - **How Code0 helped**: Helped configure Vite `manualChunks` code splitting, MongoDB connection pooling (`minPoolSize`, `maxPoolSize`, `socketTimeoutMS`), and Supabase Storage private file access.
+   - **Independent verification**: Ran `npm run build` (reducing main `index.js` from `504 kB` to `87.78 kB` with zero warnings) and verified `/api/health` and `/api/health/db` endpoints.
+   - **Outcome**: Clean, production-ready MERN codebase ready for deployment on Vercel and Render/Railway.
