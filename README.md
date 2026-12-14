@@ -27,6 +27,15 @@ ShiftMatch is a full-stack, location-based job marketplace connecting part-time,
 
 ---
 
+## Technologies Used
+
+- **Frontend**: React 19, Vite, React Router, Axios, SWR, React Hook Form, Recharts, Leaflet / React-Leaflet, Lucide React, Socket.IO Client
+- **Backend**: Node.js (20+), Express.js, Mongoose, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Zod, Helmet, CORS, Express Rate Limit, Multer, Socket.IO
+- **Database & Storage**: MongoDB (Atlas / Local with `2dsphere` geospatial indexes), Supabase Storage (private document bucket)
+- **Email & Location Services**: Brevo Transactional Email API (OTP verification), India Post Pincode API, OpenStreetMap Nominatim, Countries/Districts datasets
+
+---
+
 ## Project Structure
 
 ```text
