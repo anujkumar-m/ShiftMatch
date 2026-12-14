@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Footer, Header, Sidebar } from './components/Marketplace'
 import { Categories, Home, InfoPage, JobDetails, Jobs } from './pages/PublicPages'
 import AuthPages from './pages/AuthPages'
@@ -73,7 +73,9 @@ function AppRoutes() {
 
 export default function App() {
   const { user, roles } = useAuth()
+  const location = useLocation()
   const isAuthenticated = Boolean(user && roles.length > 0)
+  const showPublicFooter = ['/', '/about', '/contact', '/trust'].includes(location.pathname)
 
   if (isAuthenticated) {
     return (
@@ -84,7 +86,6 @@ export default function App() {
             <main>
               <AppRoutes />
             </main>
-            <Footer />
           </div>
         </div>
       </OnboardingGate>
@@ -92,12 +93,12 @@ export default function App() {
   }
 
   return (
-    <>
+    <div className="guest-shell">
       <Header />
       <main>
         <AppRoutes />
       </main>
-      <Footer />
-    </>
+      {showPublicFooter && <Footer />}
+    </div>
   )
 }
