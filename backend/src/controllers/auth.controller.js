@@ -44,7 +44,7 @@ export const login = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
     message: 'Logged in successfully',
-    data: { user, session: buildSessionMeta() },
+    data: { user, accessToken, session: buildSessionMeta() },
   })
 })
 
@@ -76,7 +76,7 @@ export const refresh = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
     message: 'Session refreshed successfully',
-    data: { user: result.user, session: buildSessionMeta() },
+    data: { user: result.user, accessToken: result.accessToken, session: buildSessionMeta() },
   })
 })
 

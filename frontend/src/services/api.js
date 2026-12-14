@@ -5,6 +5,20 @@ const baseURL = import.meta.env.VITE_API_BASE_URL
 export const isExampleMode = !baseURL
 export const api = axios.create({ baseURL, withCredentials: true, timeout: 12000 })
 
+let inMemoryAccessToken = ''
+
+export function setInMemoryAccessToken(token) {
+  inMemoryAccessToken = token ? String(token) : ''
+}
+
+api.interceptors.request.use(config => {
+  if (inMemoryAccessToken && !config.headers?.Authorization) {
+    config.headers = config.headers || {}
+    config.headers.Authorization = `Bearer ${inMemoryAccessToken}`
+  }
+  return config
+})
+
 export function getApiErrorMessage(err, fallback = 'Request failed. Please check your input.') {
   const data = err?.response?.data
   const firstErr = Array.isArray(data?.errors) ? data.errors[0] : null
@@ -22,14 +36,16 @@ api.interceptors.response.use(
   async error => {
     const originalRequest = error.config
     const status = error.response?.status
+    const url = String(originalRequest?.url || '')
 
     if (
       status === 401 &&
       !isExampleMode &&
       originalRequest &&
       !originalRequest._retry &&
-      !String(originalRequest.url || '').includes('/api/auth/refresh') &&
-      !String(originalRequest.url || '').includes('/api/auth/login')
+      !url.includes('/api/auth/refresh') &&
+      !url.includes('/api/auth/login') &&
+      !url.includes('/api/auth/me')
     ) {
       originalRequest._retry = true
       try {
@@ -37,9 +53,10 @@ api.interceptors.response.use(
           refreshPromise = api
             .post('/api/auth/refresh')
             .then(res => {
-              const session = res?.data?.data?.session
-              if (session) {
-                window.dispatchEvent(new CustomEvent('shiftmatch:session-refreshed', { detail: session }))
+              const payload = res?.data?.data || res?.data || {}
+              if (payload.accessToken) setInMemoryAccessToken(payload.accessToken)
+              if (payload.session) {
+                window.dispatchEvent(new CustomEvent('shiftmatch:session-refreshed', { detail: payload.session }))
               }
               return res
             })
@@ -50,12 +67,14 @@ api.interceptors.response.use(
         await refreshPromise
         return api(originalRequest)
       } catch {
+        setInMemoryAccessToken('')
         window.dispatchEvent(new Event('shiftmatch:session-expired'))
         return Promise.reject(error)
       }
     }
 
-    if (status === 401 && !String(originalRequest?.url || '').includes('/api/auth/login')) {
+    if (status === 401 && !url.includes('/api/auth/login') && !url.includes('/api/auth/me')) {
+      setInMemoryAccessToken('')
       window.dispatchEvent(new Event('shiftmatch:session-expired'))
     }
     return Promise.reject(error)
@@ -122,13 +141,13 @@ export async function getJobs(params) {
   const queryParams =
     params && typeof params === 'object' && !Array.isArray(params) ? params : {}
   const response = await api.get('/api/jobs', { params: queryParams })
-  const list = response.data?.data?.jobs || response.data?.jobs || (Array.isArray(response.data) ? response.data : [])
-  return list.map(normalizeJob)
+  const list = response.data?.data?.jobs || response.data?.jobs || response.data || []
+  return Array.isArray(list) ? list.map(normalizeJob) : []
 }
 
 export async function getJob(id) {
-  if (isExampleMode) return exampleJobs.find(job => job.id === id)
+  if (isExampleMode) return exampleJobs.find(item => item.id === id) || null
   const response = await api.get(`/api/jobs/${encodeURIComponent(id)}`)
-  const rawJob = response.data?.data?.job || response.data?.job || response.data
-  return normalizeJob(rawJob)
+  const job = response.data?.data?.job || response.data?.job || response.data
+  return normalizeJob(job)
 }

@@ -1,4 +1,4 @@
-import { api, isExampleMode } from './api'
+import { api, isExampleMode, setInMemoryAccessToken } from './api'
 
 const DUMMY_STORAGE_KEY = 'shiftmatch:dummy-user'
 
@@ -88,10 +88,6 @@ export async function getSession() {
   if (isExampleMode) {
     return getDummySession()
   }
-  // Avoid noisy 401 console errors on initial guest load when no session cookie indicator exists
-  if (typeof document !== 'undefined' && !document.cookie.includes('csrfToken=')) {
-    return null
-  }
   try {
     const { data } = await api.get('/api/auth/me')
     const user = data?.data?.user || data?.user
@@ -139,5 +135,12 @@ export async function authRequest(path, payload) {
       ? { token: payload.otp }
       : payload
   const { data } = await api.post(`/api/auth/${endpoint}`, body)
-  return data?.data || data
+  const payloadData = data?.data || data
+  if (payloadData?.accessToken) {
+    setInMemoryAccessToken(payloadData.accessToken)
+  }
+  if (path === 'logout' || path === 'logout-all') {
+    setInMemoryAccessToken('')
+  }
+  return payloadData
 }
