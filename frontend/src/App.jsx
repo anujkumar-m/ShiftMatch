@@ -7,6 +7,7 @@ import { ChooseRole } from './pages/RolePages'
 import ProtectedRoute, { GuestOnlyRoute, WorkspaceProtectedRoute } from './routes/ProtectedRoute'
 import { Spinner } from './components/workspace/Skeleton'
 import { useAuth } from './context/AuthContext'
+import OnboardingGate from './components/OnboardingGate'
 
 const Workspace = lazy(() =>
   import('./pages/AccountPages').then(module => ({ default: module.Workspace }))
@@ -76,15 +77,17 @@ export default function App() {
 
   if (isAuthenticated) {
     return (
-      <div className="app-shell">
-        <Sidebar />
-        <div className="app-content">
-          <main>
-            <AppRoutes />
-          </main>
-          <Footer />
+      <OnboardingGate>
+        <div className="app-shell">
+          <Sidebar />
+          <div className="app-content">
+            <main>
+              <AppRoutes />
+            </main>
+            <Footer />
+          </div>
         </div>
-      </div>
+      </OnboardingGate>
     )
   }
 

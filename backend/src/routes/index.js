@@ -11,6 +11,7 @@ import fileRoutes from './file.routes.js'
 import healthRoutes from './health.routes.js'
 import interviewRoutes from './interview.routes.js'
 import jobRoutes from './job.routes.js'
+import locationRoutes from './location.routes.js'
 import matchingRoutes from './matching.routes.js'
 import notificationRoutes from './notification.routes.js'
 import paymentRoutes from './payment.routes.js'
@@ -29,6 +30,7 @@ router.use('/workers', workerRoutes)
 router.use('/employers', employerRoutes)
 router.use('/categories', categoryRoutes)
 router.use('/jobs', jobRoutes)
+router.use('/locations', locationRoutes)
 router.use('/applications', applicationRoutes)
 router.use('/interviews', interviewRoutes)
 router.use('/engagements', engagementRoutes)

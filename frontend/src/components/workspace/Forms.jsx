@@ -29,12 +29,12 @@ function FormSection({ title, text, children }) {
   )
 }
 
-export function ProfileForm({ role }) {
+export function ProfileForm({ role, onboarding = false, onComplete }) {
   const isWorker = role === 'worker'
   const [statusMessage, setStatusMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const { data: profile } = useSWR(
+  const { data: profile, mutate } = useSWR(
     ['profile-form', role],
     async () => {
       const res = await api.get(isWorker ? '/api/workers/me' : '/api/employers/me')
@@ -76,7 +76,9 @@ export function ProfileForm({ role }) {
           await api.post('/api/employers', payload)
         }
       }
+      await mutate()
       setStatusMessage('Profile saved successfully.')
+      if (onComplete) await onComplete()
     } catch (err) {
       setStatusMessage(getApiErrorMessage(err, 'Unable to save profile.'))
     } finally {
@@ -97,6 +99,7 @@ export function ProfileForm({ role }) {
                 name="headline"
                 defaultValue={profile?.headline || ''}
                 placeholder="e.g. Experienced Delivery Partner"
+                required={onboarding}
               />
             </Field>
             <Field label="Languages (comma-separated)">
@@ -121,6 +124,7 @@ export function ProfileForm({ role }) {
                 rows="3"
                 defaultValue={profile?.description || ''}
                 placeholder="Describe your experience and availability"
+                required={onboarding}
               />
             </Field>
           </>
@@ -172,7 +176,7 @@ export function ProfileForm({ role }) {
 
       <div className="ws-form-actions">
         <button className="button primary" type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save changes'}
+          {saving ? 'Saving...' : onboarding ? 'Save & continue' : 'Save changes'}
         </button>
         {statusMessage && (
           <span role="status" style={{ fontSize: '13px', color: '#0f172a' }}>

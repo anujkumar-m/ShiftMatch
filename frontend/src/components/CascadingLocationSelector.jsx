@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import {
+  fetchStates,
   findLocation,
-  getDistrictsForState,
   lookupByPincode,
   searchDistrictsInState,
   searchScopedLocations,
-  STATES_LIST,
 } from '../services/location'
 
 function SuggestionDropdown({ items, onPick, emptyText }) {
@@ -43,9 +42,28 @@ export default function CascadingLocationSelector({
   compact = false,
 }) {
   const [openStep, setOpenStep] = useState(null)
+  const [statesList, setStatesList] = useState([])
+  const [loadingStates, setLoadingStates] = useState(true)
+  const [loadingDistricts, setLoadingDistricts] = useState(false)
+  const [loadingCities, setLoadingCities] = useState(false)
   const [districtSuggestions, setDistrictSuggestions] = useState([])
   const [citySuggestions, setCitySuggestions] = useState([])
   const wrapRef = useRef(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoadingStates(true)
+    fetchStates()
+      .then(list => {
+        if (!cancelled) setStatesList(list)
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingStates(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     function handleOutside(e) {
@@ -57,32 +75,31 @@ export default function CascadingLocationSelector({
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  const stateMatches = STATES_LIST.filter(s =>
-    s.toLowerCase().includes(String(stateValue || '').trim().toLowerCase())
-  ).map(s => ({ key: s, primary: s, value: s }))
+  const stateMatches = statesList
+    .filter(s => s.toLowerCase().includes(String(stateValue || '').trim().toLowerCase()))
+    .map(s => ({ key: s, primary: s, value: s }))
 
   useEffect(() => {
     if (!stateValue.trim()) {
       setDistrictSuggestions([])
       return
     }
-    const local = getDistrictsForState(stateValue)
-      .filter(d => d.toLowerCase().includes(String(districtValue || '').trim().toLowerCase()))
-      .map(d => ({ key: d, primary: d, secondary: stateValue, value: d }))
-    setDistrictSuggestions(local)
-
-    const q = String(districtValue || '').trim()
-    if (q.length < 2) return
 
     let cancelled = false
+    const q = String(districtValue || '').trim()
+    setLoadingDistricts(true)
     const timer = setTimeout(async () => {
-      const list = await searchDistrictsInState(stateValue, q, 8)
-      if (!cancelled) {
-        setDistrictSuggestions(
-          list.map(d => ({ key: d, primary: d, secondary: stateValue, value: d }))
-        )
+      try {
+        const list = await searchDistrictsInState(stateValue, q, 80)
+        if (!cancelled) {
+          setDistrictSuggestions(
+            list.map(d => ({ key: d, primary: d, secondary: stateValue, value: d }))
+          )
+        }
+      } finally {
+        if (!cancelled) setLoadingDistricts(false)
       }
-    }, 220)
+    }, q.length ? 200 : 0)
 
     return () => {
       cancelled = true
@@ -96,18 +113,23 @@ export default function CascadingLocationSelector({
     // Amazon/Flipkart style: 6-digit pincode works anytime and auto-fills State, District, City
     if (/^\d{6}$/.test(q)) {
       let cancelled = false
-      lookupByPincode(q).then(list => {
-        if (!cancelled) {
-          setCitySuggestions(
-            list.map(item => ({
-              key: `${item.label}-${item.pincode}`,
-              primary: `${item.city} (${item.pincode})`,
-              secondary: `${item.district}, ${item.state}`,
-              ...item,
-            }))
-          )
-        }
-      })
+      setLoadingCities(true)
+      lookupByPincode(q)
+        .then(list => {
+          if (!cancelled) {
+            setCitySuggestions(
+              list.map(item => ({
+                key: `${item.label}-${item.pincode}`,
+                primary: `${item.city} (${item.pincode})`,
+                secondary: `${item.district}, ${item.state}`,
+                ...item,
+              }))
+            )
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingCities(false)
+        })
       return () => {
         cancelled = true
       }
@@ -115,28 +137,34 @@ export default function CascadingLocationSelector({
 
     if (!stateValue.trim() || !districtValue.trim() || q.length < 2) {
       setCitySuggestions([])
+      setLoadingCities(false)
       return
     }
 
     let cancelled = false
+    setLoadingCities(true)
     const timer = setTimeout(async () => {
-      const list = await searchScopedLocations({
-        state: stateValue,
-        district: districtValue,
-        query: q,
-        limit: 8,
-      })
-      if (!cancelled) {
-        setCitySuggestions(
-          list.map(item => ({
-            key: `${item.label}-${item.pincode || ''}`,
-            primary: item.city || item.label,
-            secondary: [item.pincode ? `Pincode: ${item.pincode}` : '', item.district, item.state]
-              .filter(Boolean)
-              .join(' · '),
-            ...item,
-          }))
-        )
+      try {
+        const list = await searchScopedLocations({
+          state: stateValue,
+          district: districtValue,
+          query: q,
+          limit: 8,
+        })
+        if (!cancelled) {
+          setCitySuggestions(
+            list.map(item => ({
+              key: `${item.label}-${item.pincode || ''}`,
+              primary: item.city || item.label,
+              secondary: [item.pincode ? `Pincode: ${item.pincode}` : '', item.district, item.state]
+                .filter(Boolean)
+                .join(' · '),
+              ...item,
+            }))
+          )
+        }
+      } finally {
+        if (!cancelled) setLoadingCities(false)
       }
     }, 220)
 
@@ -183,7 +211,15 @@ export default function CascadingLocationSelector({
           value={stateValue}
           placeholder="1. State (all 36 states & UTs)"
           autoComplete="off"
-          onFocus={() => setOpenStep('state')}
+          onFocus={() => {
+            setOpenStep('state')
+            if (!statesList.length) {
+              setLoadingStates(true)
+              fetchStates()
+                .then(list => setStatesList(list))
+                .finally(() => setLoadingStates(false))
+            }
+          }}
           onChange={e => {
             setOpenStep('state')
             onChange?.({
@@ -200,7 +236,7 @@ export default function CascadingLocationSelector({
         {openStep === 'state' && (
           <SuggestionDropdown
             items={stateMatches}
-            emptyText="No matching state"
+            emptyText={loadingStates ? 'Loading states...' : 'No matching state'}
             onPick={item => {
               setOpenStep('district')
               onChange?.({
@@ -241,7 +277,7 @@ export default function CascadingLocationSelector({
         {openStep === 'district' && hasState && (
           <SuggestionDropdown
             items={districtSuggestions}
-            emptyText="Type any district name"
+            emptyText={loadingDistricts ? 'Loading districts...' : 'Type any district name'}
             onPick={item => {
               setOpenStep('city')
               onChange?.({
@@ -284,7 +320,7 @@ export default function CascadingLocationSelector({
         {openStep === 'city' && hasDistrict && (
           <SuggestionDropdown
             items={citySuggestions}
-            emptyText="Type city name or 6-digit pincode"
+            emptyText={loadingCities ? 'Searching cities...' : 'Type city name or 6-digit pincode'}
             onPick={pickCityItem}
           />
         )}

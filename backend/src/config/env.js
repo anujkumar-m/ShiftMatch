@@ -25,6 +25,16 @@ const envSchema = z.object({
   EMAIL_USER: z.string().optional().default(''),
   EMAIL_PASSWORD: z.string().optional().default(''),
   EMAIL_FROM: z.string().optional().default(''),
+  LOCATION_COUNTRIES_API_URL: z
+    .string()
+    .url()
+    .default('https://countriesnow.space/api/v0.1/countries'),
+  LOCATION_DISTRICTS_API_URL: z
+    .string()
+    .url()
+    .default('https://raw.githubusercontent.com/sab99r/Indian-States-And-Districts/master/states-and-districts.json'),
+  LOCATION_PINCODE_API_URL: z.string().url().default('https://api.postalpincode.in'),
+  LOCATION_NOMINATIM_API_URL: z.string().url().default('https://nominatim.openstreetmap.org'),
 })
 
 const parsed = envSchema.safeParse(process.env)
