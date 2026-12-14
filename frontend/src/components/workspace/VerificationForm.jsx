@@ -71,7 +71,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
 
       <div className="ws-form-grid">
         <label className="ws-field">
-          <span>Authorized contact name</span>
+          <span>Authorized contact name<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             value={contactName}
             onChange={e => setContactName(e.target.value)}
@@ -81,7 +81,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field">
-          <span>Contact phone</span>
+          <span>Contact phone<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             type="tel"
             value={contactPhone}
@@ -92,7 +92,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field">
-          <span>Contact email</span>
+          <span>Contact email<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             type="email"
             value={contactEmail}
@@ -103,7 +103,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field">
-          <span>Business / workplace name</span>
+          <span>Business / workplace name<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             value={businessName}
             onChange={e => setBusinessName(e.target.value)}
@@ -113,7 +113,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field">
-          <span>ID or registration document type</span>
+          <span>ID or registration document type<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             value={registrationOrIdType}
             onChange={e => setRegistrationOrIdType(e.target.value)}
@@ -123,7 +123,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field">
-          <span>ID or registration number</span>
+          <span>ID or registration number<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             value={registrationOrIdNumber}
             onChange={e => setRegistrationOrIdNumber(e.target.value)}
@@ -133,7 +133,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field" style={{ gridColumn: '1 / -1' }}>
-          <span>Full business / workplace address</span>
+          <span>Full business / workplace address<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             value={address}
             onChange={e => setAddress(e.target.value)}
@@ -143,7 +143,7 @@ export default function VerificationForm({ employerProfile, onSubmitted, submitL
         </label>
 
         <label className="ws-field" style={{ gridColumn: '1 / -1' }}>
-          <span>Upload supporting document (PDF, JPG, PNG, WEBP)</span>
+          <span>Upload supporting document (PDF, JPG, PNG, WEBP)<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp"

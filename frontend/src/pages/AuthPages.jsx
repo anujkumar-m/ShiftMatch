@@ -119,21 +119,21 @@ export default function AuthPages({ mode }) {
         <form onSubmit={handleSubmit(submit)} className="auth-form" noValidate>
           {isRegister && (
             <label>
-              Full name
+              <span>Full name<span className="required-mark" aria-hidden="true">*</span></span>
               <input autoComplete="name" {...register('name', { required: 'Full name is required', maxLength: 100 })} />
               {errors.name && <small>{errors.name.message || 'Name is too long.'}</small>}
             </label>
           )}
           {isLogin ? (
             <label>
-              Email or mobile number
+              <span>Email or mobile number<span className="required-mark" aria-hidden="true">*</span></span>
               <input autoComplete="username" {...register('identifier', { required: 'Email or mobile number is required' })} />
               {errors.identifier && <small>{errors.identifier.message}</small>}
             </label>
           ) : (
             !isReset && (
               <label>
-                Email address
+                <span>Email address<span className="required-mark" aria-hidden="true">*</span></span>
                 <input
                   type="email"
                   autoComplete="email"
@@ -149,7 +149,7 @@ export default function AuthPages({ mode }) {
           )}
           {isRegister && (
             <label>
-              Mobile number
+              <span>Mobile number<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 type="tel"
                 autoComplete="tel"
@@ -163,7 +163,7 @@ export default function AuthPages({ mode }) {
           )}
           {mode === 'verify-otp' && (
             <label>
-              Verification code
+              <span>Verification code<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -178,14 +178,14 @@ export default function AuthPages({ mode }) {
           )}
           {isReset && (
             <label>
-              Reset token
+              <span>Reset token<span className="required-mark" aria-hidden="true">*</span></span>
               <input defaultValue={search.get('token') || ''} autoComplete="off" {...register('token', { required: 'Reset token is required' })} />
               {errors.token && <small>{errors.token.message}</small>}
             </label>
           )}
           {(isRegister || isLogin || isReset) && (
             <label>
-              Password
+              <span>Password<span className="required-mark" aria-hidden="true">*</span></span>
               <div className="password-field">
                 <input
                   type={visible ? 'text' : 'password'}
@@ -218,7 +218,7 @@ export default function AuthPages({ mode }) {
           )}
           {(isRegister || isReset) && (
             <label>
-              Confirm password
+              <span>Confirm password<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 type="password"
                 autoComplete="new-password"

@@ -10,10 +10,17 @@ import { Dialog } from './Dialogs'
 
 export { default as AvailabilityForm } from './AvailabilityEditor'
 
-function Field({ label, children }) {
+function Field({ label, required = false, children }) {
   return (
     <label className="ws-field">
-      <span>{label}</span>
+      <span>
+        {label}
+        {required && (
+          <span className="required-mark" aria-hidden="true">
+            *
+          </span>
+        )}
+      </span>
       {children}
     </label>
   )
@@ -104,7 +111,7 @@ export function ProfileForm({ role, onboarding = false, onComplete }) {
       >
         {isWorker ? (
           <>
-            <Field label="Headline">
+            <Field label="Headline" required={onboarding}>
               <input
                 name="headline"
                 defaultValue={profile?.headline || ''}
@@ -128,7 +135,7 @@ export function ProfileForm({ role, onboarding = false, onComplete }) {
                 defaultValue={profile?.maximumTravelDistance || 25}
               />
             </Field>
-            <Field label="About you">
+            <Field label="About you" required={onboarding}>
               <textarea
                 name="description"
                 rows="3"
@@ -140,7 +147,7 @@ export function ProfileForm({ role, onboarding = false, onComplete }) {
           </>
         ) : (
           <>
-            <Field label="Business or employer name">
+            <Field label="Business or employer name" required>
               <input
                 name="employerName"
                 defaultValue={profile?.employerName || ''}
@@ -342,10 +349,10 @@ export function PostJobForm() {
       }}
     >
       <FormSection title="Basic information" text="Tell workers about the opportunity.">
-        <Field label="Job title">
+        <Field label="Job title" required>
           <input name="title" required placeholder="e.g. Restaurant team member" />
         </Field>
-        <Field label="Category">
+        <Field label="Category" required>
           <select name="category" required value={category} onChange={e => setCategory(e.target.value)}>
             <option value="">Select category</option>
             {categories.map(c => (
@@ -355,10 +362,10 @@ export function PostJobForm() {
             ))}
           </select>
         </Field>
-        <Field label="Number of vacancies">
+        <Field label="Number of vacancies" required>
           <input name="openings" required type="number" min="1" defaultValue="1" />
         </Field>
-        <Field label="Job description">
+        <Field label="Job description" required>
           <textarea
             name="description"
             required
@@ -386,7 +393,7 @@ export function PostJobForm() {
             <option value="Seasonal">Seasonal</option>
           </select>
         </Field>
-        <Field label="Pay amount">
+        <Field label="Pay amount" required>
           <input name="pay" type="number" min="1" required placeholder="Enter amount" />
         </Field>
         <Field label="Pay basis">
