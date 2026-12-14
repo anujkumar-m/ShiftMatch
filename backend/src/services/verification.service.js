@@ -54,7 +54,17 @@ export async function submitVerificationRequest(user, file, payload) {
   const verification = await Verification.create({
     user: user._id,
     employerProfile: employerProfile ? employerProfile._id : null,
-    verificationType: payload.verificationType,
+    verificationType: payload.verificationType || 'business_evidence_reviewed',
+    submissionDetails: {
+      contactName: payload.contactName || '',
+      contactPhone: payload.contactPhone || '',
+      contactEmail: payload.contactEmail || '',
+      businessName: payload.businessName || employerProfile?.employerName || '',
+      registrationOrIdType: payload.registrationOrIdType || '',
+      registrationOrIdNumber: payload.registrationOrIdNumber || '',
+      address: payload.address || '',
+      additionalNotes: payload.additionalNotes || '',
+    },
     submittedDocuments,
     status: VERIFICATION_STATUSES.PENDING,
     submittedAt: new Date(),
@@ -94,7 +104,10 @@ export async function getVerificationById(id, requester) {
 
 export async function listVerificationsForAdmin(status) {
   const filter = status ? { status } : {}
-  const items = await Verification.find(filter).sort({ submittedAt: -1 })
+  const items = await Verification.find(filter)
+    .populate('user', 'fullName email phone')
+    .populate('employerProfile', 'employerName employerType businessCategory')
+    .sort({ submittedAt: -1 })
   return items.map(item => item.toSafeObject())
 }
 

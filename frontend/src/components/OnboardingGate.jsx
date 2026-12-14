@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import useSWR from 'swr'
 import { LogOut, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { api, getApiErrorMessage } from '../services/api'
+import { api } from '../services/api'
 import { ProfileForm } from './workspace/Forms'
 import { Spinner } from './workspace/Skeleton'
+import VerificationForm from './workspace/VerificationForm'
 import { Status } from './workspace/Widgets'
 
 const VERIFIED_BADGES = [
@@ -42,55 +42,25 @@ function OnboardingShell({ eyebrow, title, subtitle, onLogout, children }) {
   )
 }
 
-function EmployerVerificationOnboarding({ verifications, onSubmitted, onRefresh }) {
-  const [level, setLevel] = useState('business_evidence_reviewed')
-  const [file, setFile] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [message, setMessage] = useState('')
-
+function EmployerVerificationOnboarding({ employerProfile, verifications, onSubmitted, onRefresh }) {
   const latest = verifications[0] || null
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setMessage('')
-    setSubmitting(true)
-    try {
-      const form = new FormData()
-      form.append('verificationType', level)
-      form.append('documentTitle', 'Supporting verification evidence')
-      if (file) form.append('file', file)
-      await api.post('/api/verification/submit', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      setFile(null)
-      setMessage('Verification submitted. You can proceed to your dashboard once approved by an administrator.')
-      await onSubmitted()
-    } catch (err) {
-      setMessage(getApiErrorMessage(err, 'Unable to submit verification request.'))
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   return (
-    <form className="ws-panel ws-form-section" onSubmit={handleSubmit}>
+    <>
       {latest && (
         <div
+          className="ws-panel"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '12px',
-            padding: '12px 14px',
-            borderRadius: '10px',
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
             marginBottom: '16px',
           }}
         >
           <div>
             <strong style={{ display: 'block', fontSize: '14px' }}>
-              Latest submission: {latest.verificationType}
+              Latest submission{latest.submissionDetails?.registrationOrIdType ? `: ${latest.submissionDetails.registrationOrIdType}` : ''}
             </strong>
             <small style={{ color: '#64748b' }}>
               {latest.reviewComments || 'Awaiting administrator review'}
@@ -105,37 +75,12 @@ function EmployerVerificationOnboarding({ verifications, onSubmitted, onRefresh 
         </div>
       )}
 
-      <label className="ws-field">
-        <span>Verification level</span>
-        <select value={level} onChange={e => setLevel(e.target.value)}>
-          <option value="contact_verified">Contact verified</option>
-          <option value="identity_verified">Identity verified</option>
-          <option value="business_evidence_reviewed">Business evidence reviewed</option>
-          <option value="enhanced_verified">Enhanced verified</option>
-        </select>
-      </label>
-
-      <label className="ws-field">
-        <span>Supporting document (PDF, JPG, PNG)</span>
-        <input
-          type="file"
-          accept=".pdf,.jpg,.jpeg,.png,.webp"
-          onChange={e => setFile(e.target.files?.[0] || null)}
-          required
-        />
-      </label>
-
-      <div className="ws-form-actions">
-        <button className="button primary" type="submit" disabled={submitting}>
-          {submitting ? 'Submitting...' : 'Submit for verification'}
-        </button>
-        {message && (
-          <span role="status" style={{ fontSize: '13px', color: '#0f172a' }}>
-            {message}
-          </span>
-        )}
-      </div>
-    </form>
+      <VerificationForm
+        employerProfile={employerProfile}
+        onSubmitted={onSubmitted}
+        submitLabel="Submit for verification"
+      />
+    </>
   )
 }
 
@@ -261,6 +206,7 @@ export default function OnboardingGate({ children }) {
           onLogout={logout}
         >
           <EmployerVerificationOnboarding
+            employerProfile={employerProfile}
             verifications={verifications}
             onSubmitted={async () => {
               await Promise.all([mutateVerification(), mutateEmployer()])

@@ -3,13 +3,16 @@ import { X } from 'lucide-react'
 
 export function Dialog({ title, onClose, children }) {
   const ref = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
     const previous = document.activeElement
     const dialog = ref.current
     const focusable = () => [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')]
     focusable()[0]?.focus()
     function onKeyDown(event) {
-      if (event.key === 'Escape') { event.preventDefault(); onClose() }
+      if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current?.() }
       if (event.key === 'Tab') {
         const items = focusable()
         if (!items.length) { event.preventDefault(); return }
@@ -19,7 +22,7 @@ export function Dialog({ title, onClose, children }) {
     }
     dialog.addEventListener('keydown', onKeyDown)
     return () => { dialog.removeEventListener('keydown', onKeyDown); previous?.focus() }
-  }, [onClose])
+  }, [])
   return <div className="ws-modal-overlay" onMouseDown={onClose}><div ref={ref} className="ws-modal" role="dialog" aria-modal="true" aria-labelledby="ws-dialog-title" onMouseDown={e => e.stopPropagation()}><button type="button" className="ws-icon-button ws-modal-close" onClick={onClose} aria-label="Close dialog"><X size={18}/></button><h2 id="ws-dialog-title">{title}</h2>{children}</div></div>
 }
 export function ActionDialog({ action, record, onClose, onUnavailable }) {

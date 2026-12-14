@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useSWR from 'swr'
-import { CheckCircle2, Edit3, Plus, ShieldAlert, XCircle } from 'lucide-react'
+import { CheckCircle2, Edit3, Eye, FileText, Plus, ShieldAlert, XCircle } from 'lucide-react'
 import { api, getApiErrorMessage } from '../../services/api'
 import { Dialog } from './Dialogs'
 import { TableSkeleton } from './Skeleton'
@@ -95,10 +95,12 @@ export function AdminUsersManager() {
 }
 
 export function AdminVerificationsManager() {
+  const [viewingItem, setViewingItem] = useState(null)
   const [decisionTarget, setDecisionTarget] = useState(null) // { item, mode: 'approve' | 'reject' }
   const [comments, setComments] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
 
   const { data: verifications = [], isLoading, mutate } = useSWR(
     'admin-verifications-live',
@@ -154,15 +156,31 @@ export function AdminVerificationsManager() {
             {verifications.map(v => (
               <tr key={v.id}>
                 <td>
-                  <strong>{v.employerProfile?.employerName || v.user?.fullName || 'Applicant'}</strong>
+                  <strong>
+                    {v.submissionDetails?.businessName ||
+                      v.employerDetails?.employerName ||
+                      v.submissionDetails?.contactName ||
+                      v.applicantUser?.fullName ||
+                      'Applicant'}
+                  </strong>
                 </td>
-                <td>{v.verificationType}</td>
+                <td>{v.submissionDetails?.registrationOrIdType || v.verificationType}</td>
                 <td>{v.submittedAt ? new Date(v.submittedAt).toLocaleDateString() : '—'}</td>
                 <td>
                   <Status value={v.status} />
                 </td>
                 <td>
                   <div className="ws-row-actions">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError('')
+                        setComments('')
+                        setViewingItem(v)
+                      }}
+                    >
+                      <Eye size={14} /> View
+                    </button>
                     {['pending', 'under_review', 'resubmission_required'].includes(v.status) && (
                       <>
                         <button
@@ -195,11 +213,219 @@ export function AdminVerificationsManager() {
         </table>
       </div>
 
+      {viewingItem && (
+        <Dialog title="Verification request details" onClose={() => setViewingItem(null)}>
+          <div className="eyebrow">TRUSTSHIELD SUBMISSION</div>
+          <div className="ws-detail-list" style={{ marginTop: '10px', marginBottom: '14px' }}>
+            <div>
+              <span>Business / Employer</span>
+              <strong>
+                {viewingItem.submissionDetails?.businessName ||
+                  viewingItem.employerDetails?.employerName ||
+                  'Not provided'}
+              </strong>
+            </div>
+            <div>
+              <span>Status</span>
+              <strong>
+                <Status value={viewingItem.status} />
+              </strong>
+            </div>
+            <div>
+              <span>Authorized contact</span>
+              <strong>
+                {viewingItem.submissionDetails?.contactName || viewingItem.applicantUser?.fullName || '—'}
+              </strong>
+            </div>
+            <div>
+              <span>Phone</span>
+              <strong>
+                {viewingItem.submissionDetails?.contactPhone || viewingItem.applicantUser?.phone || '—'}
+              </strong>
+            </div>
+            <div>
+              <span>Email</span>
+              <strong>
+                {viewingItem.submissionDetails?.contactEmail || viewingItem.applicantUser?.email || '—'}
+              </strong>
+            </div>
+            <div>
+              <span>Document / ID type</span>
+              <strong>{viewingItem.submissionDetails?.registrationOrIdType || viewingItem.verificationType}</strong>
+            </div>
+            <div>
+              <span>Document / ID number</span>
+              <strong>{viewingItem.submissionDetails?.registrationOrIdNumber || '—'}</strong>
+            </div>
+            <div>
+              <span>Address</span>
+              <strong>{viewingItem.submissionDetails?.address || '—'}</strong>
+            </div>
+            {viewingItem.submissionDetails?.additionalNotes && (
+              <div>
+                <span>Additional notes</span>
+                <strong>{viewingItem.submissionDetails.additionalNotes}</strong>
+              </div>
+            )}
+            <div>
+              <span>Submitted at</span>
+              <strong>{viewingItem.submittedAt ? new Date(viewingItem.submittedAt).toLocaleString() : '—'}</strong>
+            </div>
+            {viewingItem.reviewComments && (
+              <div>
+                <span>Review comments</span>
+                <strong>{viewingItem.reviewComments}</strong>
+              </div>
+            )}
+          </div>
+
+          {Array.isArray(viewingItem.submittedDocuments) && viewingItem.submittedDocuments.length > 0 && (
+            <div style={{ marginBottom: '16px' }}>
+              <strong style={{ display: 'block', fontSize: '13px', marginBottom: '8px' }}>
+                Uploaded documents
+              </strong>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {viewingItem.submittedDocuments.map(doc => (
+                  <a
+                    key={doc.id}
+                    href={`${apiBase}${doc.accessUrl}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="button secondary"
+                    style={{ justifyContent: 'flex-start', padding: '8px 12px', fontSize: '13px' }}
+                  >
+                    <FileText size={15} /> {doc.title || doc.originalName || 'View document'}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {['pending', 'under_review', 'resubmission_required'].includes(viewingItem.status) && (
+            <label className="ws-field" style={{ marginBottom: '12px' }}>
+              Review comments
+              <textarea
+                rows="3"
+                value={comments}
+                onChange={e => setComments(e.target.value)}
+                placeholder="Add reviewer notes (required if rejecting)"
+              />
+            </label>
+          )}
+
+          {error && (
+            <p className="ws-form-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="ws-form-actions">
+            <button type="button" className="button secondary" onClick={() => setViewingItem(null)}>
+              Close
+            </button>
+            {['pending', 'under_review', 'resubmission_required'].includes(viewingItem.status) && (
+              <>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={saving}
+                  onClick={async () => {
+                    if (!comments.trim()) {
+                      setError('Please enter review comments before rejecting.')
+                      return
+                    }
+                    setError('')
+                    setSaving(true)
+                    try {
+                      await api.patch(`/api/admin/verifications/${encodeURIComponent(viewingItem.id)}/reject`, {
+                        reviewComments: comments.trim(),
+                      })
+                      setViewingItem(null)
+                      setComments('')
+                      await mutate()
+                    } catch (err) {
+                      setError(getApiErrorMessage(err, 'Unable to reject verification request.'))
+                    } finally {
+                      setSaving(false)
+                    }
+                  }}
+                >
+                  <XCircle size={14} /> {saving ? 'Saving...' : 'Reject'}
+                </button>
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={saving}
+                  onClick={async () => {
+                    setError('')
+                    setSaving(true)
+                    try {
+                      await api.patch(`/api/admin/verifications/${encodeURIComponent(viewingItem.id)}/approve`, {
+                        reviewComments: comments.trim() || 'Approved by administrator',
+                      })
+                      setViewingItem(null)
+                      setComments('')
+                      await mutate()
+                    } catch (err) {
+                      setError(getApiErrorMessage(err, 'Unable to approve verification request.'))
+                    } finally {
+                      setSaving(false)
+                    }
+                  }}
+                >
+                  <CheckCircle2 size={14} /> {saving ? 'Saving...' : 'Approve'}
+                </button>
+              </>
+            )}
+          </div>
+        </Dialog>
+      )}
+
       {decisionTarget && (
         <Dialog
           title={decisionTarget.mode === 'approve' ? 'Approve verification' : 'Reject verification'}
           onClose={() => setDecisionTarget(null)}
         >
+          {decisionTarget.item?.submissionDetails && (
+            <div className="ws-detail-list" style={{ marginBottom: '12px' }}>
+              {decisionTarget.item.submissionDetails.contactName && (
+                <div>
+                  <span>Contact</span>
+                  <strong>
+                    {decisionTarget.item.submissionDetails.contactName} (
+                    {decisionTarget.item.submissionDetails.contactPhone || decisionTarget.item.submissionDetails.contactEmail})
+                  </strong>
+                </div>
+              )}
+              {decisionTarget.item.submissionDetails.businessName && (
+                <div>
+                  <span>Business</span>
+                  <strong>{decisionTarget.item.submissionDetails.businessName}</strong>
+                </div>
+              )}
+              {decisionTarget.item.submissionDetails.registrationOrIdType && (
+                <div>
+                  <span>Document / ID</span>
+                  <strong>
+                    {decisionTarget.item.submissionDetails.registrationOrIdType} —{' '}
+                    {decisionTarget.item.submissionDetails.registrationOrIdNumber}
+                  </strong>
+                </div>
+              )}
+              {decisionTarget.item.submissionDetails.address && (
+                <div>
+                  <span>Address</span>
+                  <strong>{decisionTarget.item.submissionDetails.address}</strong>
+                </div>
+              )}
+              {decisionTarget.item.submissionDetails.additionalNotes && (
+                <div>
+                  <span>Notes</span>
+                  <strong>{decisionTarget.item.submissionDetails.additionalNotes}</strong>
+                </div>
+              )}
+            </div>
+          )}
           <form className="ws-action-form" onSubmit={submitDecision}>
             <label className="ws-field">
               Review comments

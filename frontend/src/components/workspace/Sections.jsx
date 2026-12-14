@@ -43,6 +43,7 @@ import {
   WorkerShiftsManager,
 } from './OperationsManager'
 import WorkerApplicationsManager from './WorkerApplicationsManager'
+import VerificationForm from './VerificationForm'
 import { DashboardSkeleton, Spinner, TableSkeleton } from './Skeleton'
 import { EmptyCard, Metrics, Status, Table } from './Widgets'
 
@@ -205,10 +206,18 @@ function Overview({ role }) {
 }
 
 function Verification() {
-  const [statusMessage, setStatusMessage] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [level, setLevel] = useState('business_evidence_reviewed')
-  const [file, setFile] = useState(null)
+  const { data: employerProfile } = useSWR(
+    'verification-employer-profile',
+    async () => {
+      try {
+        const res = await api.get('/api/employers/me')
+        return res.data?.data?.profile || null
+      } catch {
+        return null
+      }
+    },
+    { shouldRetryOnError: false }
+  )
 
   const { data: verifications = [], mutate } = useSWR(
     'my-verifications',
@@ -225,28 +234,6 @@ function Verification() {
     ['Business evidence reviewed', 'Relevant business evidence has been reviewed.'],
     ['Enhanced verified', 'Additional evidence has been reviewed.'],
   ]
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setStatusMessage('')
-    setSubmitting(true)
-    try {
-      const form = new FormData()
-      form.append('verificationType', level)
-      form.append('documentTitle', 'Supporting verification evidence')
-      if (file) form.append('file', file)
-      await api.post('/api/verification/submit', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      setFile(null)
-      setStatusMessage('Verification request submitted for administrator review.')
-      mutate()
-    } catch (err) {
-      setStatusMessage(getApiErrorMessage(err, 'Unable to submit verification request.'))
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   return (
     <>
@@ -279,37 +266,11 @@ function Verification() {
         ))}
       </div>
 
-      <form className="ws-panel ws-form-section" onSubmit={handleSubmit}>
-        <div className="ws-section-title">
-          <h2>Submit evidence</h2>
-          <p>Uploaded documents are stored privately and reviewed only by authorized administrators.</p>
-        </div>
-        <label className="ws-field">
-          <span>Verification level</span>
-          <select value={level} onChange={e => setLevel(e.target.value)}>
-            <option value="contact_verified">Contact verified</option>
-            <option value="identity_verified">Identity verified</option>
-            <option value="business_evidence_reviewed">Business evidence reviewed</option>
-            <option value="enhanced_verified">Enhanced verified</option>
-          </select>
-        </label>
-        <label className="ws-field">
-          <span>Choose a document (PDF, JPG, PNG)</span>
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
-            onChange={e => setFile(e.target.files?.[0] || null)}
-          />
-        </label>
-        <button className="button primary" type="submit" disabled={submitting}>
-          {submitting ? 'Submitting...' : 'Submit for review'}
-        </button>
-        {statusMessage && (
-          <p className="form-message" role="status">
-            {statusMessage}
-          </p>
-        )}
-      </form>
+      <VerificationForm
+        employerProfile={employerProfile}
+        onSubmitted={() => mutate()}
+        submitLabel="Submit for review"
+      />
 
       {verifications.length > 0 && (
         <div className="ws-panel">
@@ -318,7 +279,9 @@ function Verification() {
             {verifications.map(v => (
               <div key={v.id}>
                 <span className="ws-activity-main">
-                  <strong>{v.verificationType}</strong>
+                  <strong>
+                    {v.submissionDetails?.registrationOrIdType || v.verificationType}
+                  </strong>
                   <small>{v.reviewComments || 'Awaiting review'}</small>
                 </span>
                 <Status value={v.status} />
