@@ -1,22 +1,22 @@
-# ShiftMatch — Part-Time & Shift-Based Job Finder Platform
+# ShiftMatch — Part-Time Job Finder Portal
 
-ShiftMatch is a full-stack, location-based job marketplace connecting part-time, shift-based, hourly, daily-wage, and flexible job seekers (**Workers**) with local businesses and individual hirers (**Employers**), backed by **TrustShield** verification, **Brevo** email OTP authentication, **Supabase Storage**, and **Administrator** moderation.
+ShiftMatch is a full-stack, location-based **part-time job finder portal** built to help students, freelancers, and flexible job seekers (**Workers**) easily find nearby part-time, shift-based, weekend, hourly, and daily-wage work, while enabling local businesses and individual hirers (**Employers**) to post part-time openings and manage hiring—backed by **TrustShield** verification, **Brevo** email OTP authentication, **Supabase Storage**, and **Administrator** moderation.
 
 ---
 
 ## Key Features
 
-### For Part-Time & Shift Workers
-- **Location-Based Job Discovery**: Search opportunities by keyword, category, state/district/city, radius (`2dsphere` geospatial queries), and pay range, with interactive map view (Leaflet).
-- **Worker Profile & Qualifications**: Manage skills, experience, expected pay, preferred categories/employment types, and category-specific credentials.
-- **Real-Time Availability & Calendar**: Set recurring weekly time windows, timezone, shift preferences, immediate joining status, and unavailable dates.
-- **Applications & Interview Tracking**: Apply to jobs, track statuses (`pending`, `reviewed`, `shortlisted`, `interview_scheduled`, `selected`, `rejected`, `withdrawn`, `completed`), and view scheduled interview details.
-- **Shifts, Attendance & Earnings**: Check in and check out of scheduled shifts with backend-calculated hours, track payment records, submit reviews for completed engagements, and manage saved jobs.
+### For Part-Time Job Seekers (Workers)
+- **Location-Based Part-Time Job Discovery**: Find part-time, weekend, hourly, and shift-based jobs near you by keyword, category, state/district/city, radius (`2dsphere` geospatial queries), and pay range, with an interactive map view (Leaflet).
+- **Worker Profile & Qualifications**: Manage skills, experience, expected part-time pay, preferred categories/employment types, and category-specific credentials.
+- **Real-Time Availability & Calendar**: Set recurring weekly time windows, timezone, shift preferences, immediate joining status, and unavailable dates that fit around studies or other commitments.
+- **Applications & Interview Tracking**: Apply to part-time openings, track statuses (`pending`, `reviewed`, `shortlisted`, `interview_scheduled`, `selected`, `rejected`, `withdrawn`, `completed`), and view scheduled interview details.
+- **Shifts, Attendance & Earnings**: Check in and check out of scheduled part-time shifts with backend-calculated hours, track payment records, submit reviews for completed engagements, and bookmark saved jobs.
 
-### For Employers & Hirers
-- **Business Profile & TrustShield Verification**: Supports formal companies as well as shops, restaurants, households, event organizers, and individual hirers without forcing GSTIN for informal employers.
-- **Job Posting & Lifecycle Management**: Create, preview, publish, pause, edit, mark filled, or close listings with cascading state/district/city/pincode selection.
-- **Applicant & Hiring Pipeline**: View applicant details, shortlist candidates, schedule interviews, select applicants (automatically creating engagements while respecting vacancy limits), schedule shifts, and record payment updates.
+### For Part-Time Employers & Hirers
+- **Business Profile & TrustShield Verification**: Supports formal companies as well as local shops, cafes, restaurants, households, event organizers, and individual hirers without forcing GSTIN for informal employers.
+- **Part-Time Job Posting & Lifecycle Management**: Create, preview, publish, pause, edit, mark filled, or close part-time listings with cascading state/district/city/pincode selection.
+- **Applicant & Hiring Pipeline**: View applicant details, shortlist candidates, schedule interviews, select part-time workers (automatically creating engagements while respecting vacancy limits), schedule shifts, and record payment updates.
 
 ### Security & Platform Operations
 - **Authentication & Session Management**: HTTP-only cookie JWT authentication (`accessToken`, rotating `refreshToken`), CSRF double-submit protection, session expiry handling, and multi-device logout (`/api/auth/logout-all`).
