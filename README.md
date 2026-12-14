@@ -172,13 +172,29 @@ Open `http://localhost:5173`.
 
 ## Screenshots & Demonstration
 
-- **Repository**: `https://github.com/anujkumar-m/ShiftMatch.git`
-- **User Flows Demonstrated**:
-  1. **Public Landing & Discovery**: Role-focused overview, login/registration with Brevo email OTP verification.
-  2. **Form-Only Onboarding**: New workers complete their profile before accessing the dashboard; new employers complete Business Profile + TrustShield verification.
-  3. **Cascading Location Search**: State -> District -> City/Pincode filtering and Leaflet map view.
-  4. **Hiring, Shifts & Attendance**: Employers shortlist, schedule interviews, select candidates, schedule shifts, and track payments; workers check in/out and submit reviews.
-  5. **Admin Governance**: Live MongoDB analytics charts, user/job/review moderation, and TrustShield request inspection modal with uploaded proof viewing.
+- **Live Application**: [https://shiftmatch-hub.vercel.app](https://shiftmatch-hub.vercel.app)
+- **Repository**: [https://github.com/anujkumar-m/ShiftMatch.git](https://github.com/anujkumar-m/ShiftMatch.git)
+
+### 1. Landing Page
+![ShiftMatch Landing Page](./screenshots/01-landing-page.png)
+
+### 2. Registration with Brevo Email OTP Authentication
+![Registration with Brevo OTP](./screenshots/02-register-otp.png)
+
+### 3. Worker Job Discovery & Cascading Location Filters
+![Worker Job Discovery](./screenshots/03-worker-jobs.png)
+
+### 4. Worker Dashboard Overview
+![Worker Dashboard](./screenshots/04-worker-dashboard.png)
+
+### 5. Worker Real-Time Availability
+![Worker Availability](./screenshots/05-worker-availability.png)
+
+### 6. Employer TrustShield Verification Form
+![Employer Verification](./screenshots/06-employer-verification.png)
+
+### 7. Administrator Verification Requests
+![Admin Verification Requests](./screenshots/07-admin-verifications.png)
 
 ---
 
