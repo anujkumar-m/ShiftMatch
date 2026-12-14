@@ -11,7 +11,7 @@ const supportingDocumentSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, maxlength: 120 },
     documentType: { type: String, enum: DOCUMENT_TYPES, default: 'business_evidence' },
     fileKey: { type: String, required: true },
-    provider: { type: String, enum: ['local', 'cloudinary'], default: 'local' },
+    provider: { type: String, enum: ['local', 'cloudinary', 'supabase'], default: 'local' },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
     originalName: { type: String, default: '' },

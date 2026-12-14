@@ -10,7 +10,7 @@ const submittedDocumentSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 120 },
     fileKey: { type: String, required: true },
-    provider: { type: String, enum: ['local', 'cloudinary'], default: 'local' },
+    provider: { type: String, enum: ['local', 'cloudinary', 'supabase'], default: 'local' },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
     originalName: { type: String, default: '' },
@@ -38,7 +38,17 @@ const verificationSchema = new mongoose.Schema(
         values: VERIFICATION_LEVELS,
         message: 'Invalid verification type: {VALUE}',
       },
-      required: true,
+      default: 'business_evidence_reviewed',
+    },
+    submissionDetails: {
+      contactName: { type: String, trim: true, maxlength: 120, default: '' },
+      contactPhone: { type: String, trim: true, maxlength: 30, default: '' },
+      contactEmail: { type: String, trim: true, maxlength: 160, default: '' },
+      businessName: { type: String, trim: true, maxlength: 160, default: '' },
+      registrationOrIdType: { type: String, trim: true, maxlength: 120, default: '' },
+      registrationOrIdNumber: { type: String, trim: true, maxlength: 120, default: '' },
+      address: { type: String, trim: true, maxlength: 300, default: '' },
+      additionalNotes: { type: String, trim: true, maxlength: 1000, default: '' },
     },
     submittedDocuments: {
       type: [submittedDocumentSchema],
@@ -87,11 +97,25 @@ const verificationSchema = new mongoose.Schema(
 )
 
 verificationSchema.methods.toSafeObject = function toSafeObject() {
+  const populatedUser =
+    this.user && typeof this.user === 'object' && this.user.fullName ? this.user : null
+  const populatedEmployer =
+    this.employerProfile && typeof this.employerProfile === 'object' && this.employerProfile.employerName
+      ? this.employerProfile
+      : null
+
   return {
     id: String(this._id),
     user: String(this.user?._id || this.user),
     employerProfile: this.employerProfile ? String(this.employerProfile?._id || this.employerProfile) : null,
+    ...(populatedUser
+      ? { applicantUser: { id: String(populatedUser._id), fullName: populatedUser.fullName, email: populatedUser.email, phone: populatedUser.phone } }
+      : {}),
+    ...(populatedEmployer
+      ? { employerDetails: { id: String(populatedEmployer._id), employerName: populatedEmployer.employerName, employerType: populatedEmployer.employerType, businessCategory: populatedEmployer.businessCategory } }
+      : {}),
     verificationType: this.verificationType,
+    submissionDetails: this.submissionDetails || {},
     submittedDocuments: (this.submittedDocuments || []).map(doc => ({
       id: String(doc._id),
       title: doc.title,

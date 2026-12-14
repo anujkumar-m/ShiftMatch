@@ -20,11 +20,18 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  SUPABASE_URL: z.string().optional().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
+  SUPABASE_STORAGE_BUCKET: z.string().optional().default('shiftmatch-uploads'),
   EMAIL_HOST: z.string().optional().default(''),
   EMAIL_PORT: z.string().optional().default(''),
   EMAIL_USER: z.string().optional().default(''),
   EMAIL_PASSWORD: z.string().optional().default(''),
   EMAIL_FROM: z.string().optional().default(''),
+  BREVO_API_KEY: z.string().optional().default(''),
+  BREVO_API_URL: z.string().url().default('https://api.brevo.com/v3/smtp/email'),
+  BREVO_SENDER_EMAIL: z.string().optional().default(''),
+  BREVO_SENDER_NAME: z.string().optional().default('ShiftMatch'),
   LOCATION_COUNTRIES_API_URL: z
     .string()
     .url()

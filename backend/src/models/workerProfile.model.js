@@ -37,7 +37,7 @@ const privateDocumentSchema = new mongoose.Schema(
     documentType: { type: String, enum: DOCUMENT_TYPES, default: 'other' },
     category: { type: String, trim: true, maxlength: 60, default: null },
     fileKey: { type: String, required: true },
-    provider: { type: String, enum: ['local', 'cloudinary'], default: 'local' },
+    provider: { type: String, enum: ['local', 'cloudinary', 'supabase'], default: 'local' },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
     originalName: { type: String, default: '' },
