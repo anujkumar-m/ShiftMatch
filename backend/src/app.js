@@ -43,6 +43,17 @@ if (env.NODE_ENV !== 'test') {
   app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'))
 }
 
+app.get('/', (_req, res) => {
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'ShiftMatch API is running',
+    data: {
+      health: '/api/health',
+      dbHealth: '/api/health/db',
+    },
+  })
+})
+
 app.use('/api', apiRateLimiter)
 app.use('/api', csrfProtection)
 app.use('/api', routes)
