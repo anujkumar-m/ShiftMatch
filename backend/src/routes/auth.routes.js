@@ -1,6 +1,10 @@
 import { Router } from 'express'
 import * as authController from '../controllers/auth.controller.js'
-import { authenticate, requireActiveAccount } from '../middleware/auth.middleware.js'
+import {
+  authenticate,
+  optionalAuth,
+  requireActiveAccount,
+} from '../middleware/auth.middleware.js'
 import { createRateLimiter } from '../middleware/rateLimit.middleware.js'
 import validate from '../middleware/validate.middleware.js'
 import {
@@ -9,8 +13,10 @@ import {
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  sendOtpSchema,
   switchActiveRoleSchema,
   verifyEmailSchema,
+  verifyOtpSchema,
 } from '../validators/auth.validator.js'
 
 const router = Router()
@@ -30,6 +36,8 @@ router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), aut
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword)
 router.post('/verify-email', authLimiter, validate(verifyEmailSchema), authController.verifyEmail)
 router.post('/resend-verification', authLimiter, validate(resendVerificationSchema), authController.resendVerification)
+router.post('/otp/send', authLimiter, validate(sendOtpSchema), authController.sendOtp)
+router.post('/otp/verify', authLimiter, optionalAuth, validate(verifyOtpSchema), authController.verifyOtp)
 router.patch(
   '/active-role',
   authenticate,

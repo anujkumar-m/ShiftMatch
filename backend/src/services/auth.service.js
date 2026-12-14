@@ -1,9 +1,12 @@
+import crypto from 'node:crypto'
 import env from '../config/env.js'
 import HTTP_STATUS from '../constants/httpStatus.js'
 import { ACCOUNT_STATUSES, ROLES, SELF_ASSIGNABLE_ROLES } from '../constants/roles.js'
+import OtpChallenge from '../models/otpChallenge.model.js'
 import Session from '../models/session.model.js'
 import User from '../models/user.model.js'
 import ApiError from '../utils/ApiError.js'
+import { sendOtpEmail } from './email.service.js'
 import {
   comparePassword,
   generateRandomToken,
@@ -91,6 +94,22 @@ export async function registerUser(payload) {
   const passwordHash = await hashPassword(payload.password)
   const verificationToken = generateRandomToken(32)
 
+  let emailVerified = false
+  if (payload.otpVerificationToken) {
+    const challenge = await OtpChallenge.findOne({
+      email,
+      purpose: 'registration',
+      verified: true,
+      verificationTokenHash: hashToken(payload.otpVerificationToken),
+      expiresAt: { $gt: new Date() },
+    })
+    if (!challenge) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'OTP verification has expired. Please verify your email again.')
+    }
+    emailVerified = true
+    await OtpChallenge.deleteMany({ email, purpose: 'registration' })
+  }
+
   const user = await User.create({
     fullName,
     email,
@@ -99,7 +118,7 @@ export async function registerUser(payload) {
     roles,
     activeRole: roles[0],
     accountStatus: ACCOUNT_STATUSES.ACTIVE,
-    emailVerified: false,
+    emailVerified,
     emailVerificationTokenHash: hashToken(verificationToken),
     emailVerificationExpiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
   })
@@ -298,4 +317,75 @@ export async function resendEmailVerification(email) {
   await user.save()
 
   return env.NODE_ENV === 'test' ? { verificationToken } : {}
+}
+
+export async function sendEmailOtp({ email, name = '', purpose = 'registration' }) {
+  const normalized = email.trim().toLowerCase()
+
+  if (purpose === 'registration') {
+    const existing = await User.findOne({ email: normalized }).lean()
+    if (existing) {
+      throw new ApiError(HTTP_STATUS.CONFLICT, 'An account with this email already exists')
+    }
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000))
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  await OtpChallenge.deleteMany({ email: normalized, purpose })
+  await OtpChallenge.create({
+    email: normalized,
+    purpose,
+    otpHash: hashToken(otp),
+    expiresAt,
+  })
+
+  await sendOtpEmail({ to: normalized, name, otp, purpose })
+
+  return {
+    email: normalized,
+    expiresInSeconds: 600,
+    ...(env.NODE_ENV === 'test' ? { otp } : {}),
+  }
+}
+
+export async function verifyEmailOtp({ email, otp, purpose = 'registration', authenticatedUserId = null }) {
+  const normalized = email.trim().toLowerCase()
+  const challenge = await OtpChallenge.findOne({
+    email: normalized,
+    purpose,
+    expiresAt: { $gt: new Date() },
+  }).sort({ createdAt: -1 })
+
+  if (!challenge) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'OTP expired or not requested. Please request a new code.')
+  }
+
+  if (challenge.attempts >= 5) {
+    await challenge.deleteOne()
+    throw new ApiError(HTTP_STATUS.TOO_MANY_REQUESTS, 'Too many invalid OTP attempts. Please request a new code.')
+  }
+
+  if (challenge.otpHash !== hashToken(String(otp).trim())) {
+    challenge.attempts += 1
+    await challenge.save()
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Invalid OTP code. Please check your email and try again.')
+  }
+
+  const verificationToken = generateRandomToken(24)
+  challenge.verified = true
+  challenge.verificationTokenHash = hashToken(verificationToken)
+  await challenge.save()
+
+  if (authenticatedUserId) {
+    await User.updateOne(
+      { _id: authenticatedUserId, email: normalized },
+      { $set: { emailVerified: true } }
+    )
+  }
+
+  return {
+    verified: true,
+    verificationToken,
+  }
 }

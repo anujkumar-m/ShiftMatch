@@ -130,3 +130,30 @@ export const switchActiveRole = asyncHandler(async (req, res) => {
     data: { user },
   })
 })
+
+export const sendOtp = asyncHandler(async (req, res) => {
+  const data = await authService.sendEmailOtp({
+    email: req.body.email,
+    name: req.body.name,
+    purpose: req.body.purpose,
+  })
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'OTP sent to your email address',
+    data,
+  })
+})
+
+export const verifyOtp = asyncHandler(async (req, res) => {
+  const data = await authService.verifyEmailOtp({
+    email: req.body.email,
+    otp: req.body.otp,
+    purpose: req.body.purpose,
+    authenticatedUserId: req.user?._id || null,
+  })
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Email verified successfully via OTP',
+    data,
+  })
+})

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useSWR from 'swr'
 import { api, getApiErrorMessage } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 import { fetchCategories } from '../../services/workspaceService'
 import CascadingLocationSelector from '../CascadingLocationSelector'
+import EmailOtpVerification from '../EmailOtpVerification'
 import { Dialog } from './Dialogs'
 
 export { default as AvailabilityForm } from './AvailabilityEditor'
@@ -30,9 +32,13 @@ function FormSection({ title, text, children }) {
 }
 
 export function ProfileForm({ role, onboarding = false, onComplete }) {
+  const { user } = useAuth()
   const isWorker = role === 'worker'
   const [statusMessage, setStatusMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [otpToken, setOtpToken] = useState('')
+  const requiresOtp = onboarding && !user?.emailVerified
+  const isOtpReady = !requiresOtp || Boolean(otpToken)
 
   const { data: profile, mutate } = useSWR(
     ['profile-form', role],
@@ -49,6 +55,10 @@ export function ProfileForm({ role, onboarding = false, onComplete }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (!isOtpReady) {
+      setStatusMessage('Please verify your email with the OTP sent via Brevo before submitting.')
+      return
+    }
     setStatusMessage('')
     setSaving(true)
     const fd = new FormData(e.currentTarget)
@@ -174,8 +184,18 @@ export function ProfileForm({ role, onboarding = false, onComplete }) {
         )}
       </FormSection>
 
+      {requiresOtp && (
+        <EmailOtpVerification
+          email={user?.email || ''}
+          name={user?.name || user?.fullName || ''}
+          purpose="profile"
+          verified={isOtpReady}
+          onVerified={setOtpToken}
+        />
+      )}
+
       <div className="ws-form-actions">
-        <button className="button primary" type="submit" disabled={saving}>
+        <button className="button primary" type="submit" disabled={saving || !isOtpReady}>
           {saving ? 'Saving...' : onboarding ? 'Save & continue' : 'Save changes'}
         </button>
         {statusMessage && (

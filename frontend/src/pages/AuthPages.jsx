@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { authRequest, DUMMY_ACCOUNTS } from '../services/authService'
 import { isExampleMode } from '../services/api'
 import { getHomeRouteForRoles } from '../routes/ProtectedRoute'
+import EmailOtpVerification from '../components/EmailOtpVerification'
 
 const content = {
   login: ['WELCOME BACK', 'Good to see you again.', 'Log in to continue to your ShiftMatch workspace.', 'Log in'],
@@ -31,6 +32,7 @@ export default function AuthPages({ mode }) {
   const isReset = mode === 'reset-password'
   const [visible, setVisible] = useState(false)
   const [message, setMessage] = useState('')
+  const [otpToken, setOtpToken] = useState('')
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm()
   const { login, demoLogin } = useAuth()
   const navigate = useNavigate()
@@ -78,12 +80,17 @@ export default function AuthPages({ mode }) {
         })
         redirectAfterAuth(user)
       } else if (isRegister) {
+        if (!isExampleMode && !otpToken) {
+          setMessage('Please verify your email with the OTP sent via Brevo before submitting.')
+          return
+        }
         const res = await authRequest('register', {
           name: values.name.trim(),
           email: values.email.trim(),
           mobile: values.mobile.trim(),
           password: values.password,
           role: values.role,
+          ...(otpToken ? { otpVerificationToken: otpToken } : {}),
         })
         if (isExampleMode && res?.user) {
           redirectAfterAuth(res.user)
@@ -259,14 +266,23 @@ export default function AuthPages({ mode }) {
             </label>
           )}
           {isRegister && (
-            <label>
-              I want to
-              <select {...register('role')}>
-                <option value="worker">Find work (Worker)</option>
-                <option value="employer">Hire workers (Employer)</option>
-                <option value="both">Both</option>
-              </select>
-            </label>
+            <>
+              <EmailOtpVerification
+                email={watch('email', '')}
+                name={watch('name', '')}
+                purpose="registration"
+                verified={Boolean(otpToken)}
+                onVerified={setOtpToken}
+              />
+              <label>
+                I want to
+                <select {...register('role')}>
+                  <option value="worker">Find work (Worker)</option>
+                  <option value="employer">Hire workers (Employer)</option>
+                  <option value="both">Both</option>
+                </select>
+              </label>
+            </>
           )}
           {isLogin && (
             <div className="auth-options">
@@ -276,7 +292,10 @@ export default function AuthPages({ mode }) {
               <Link to="/forgot-password">Forgot password?</Link>
             </div>
           )}
-          <button className="button primary auth-submit" disabled={isSubmitting}>
+          <button
+            className="button primary auth-submit"
+            disabled={isSubmitting || (isRegister && !isExampleMode && !otpToken)}
+          >
             {isSubmitting ? 'Please wait...' : config[3]} <ArrowRight size={17} />
           </button>
           {message && (

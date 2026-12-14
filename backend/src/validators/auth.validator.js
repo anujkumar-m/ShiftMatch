@@ -27,6 +27,7 @@ export const registerSchema = z.object({
       password: passwordSchema,
       role: z.string().trim().optional(),
       roles: z.array(z.string().trim()).optional(),
+      otpVerificationToken: z.string().trim().optional(),
     })
     .refine(data => Boolean(data.fullName || data.name), {
       message: 'Full name is required',
@@ -70,6 +71,25 @@ export const verifyEmailSchema = z.object({
 export const resendVerificationSchema = z.object({
   body: z.object({
     email: z.string({ required_error: 'Email is required' }).trim().email('Valid email is required'),
+  }),
+})
+
+export const sendOtpSchema = z.object({
+  body: z.object({
+    email: z.string({ required_error: 'Email is required' }).trim().email('Valid email is required'),
+    name: z.string().trim().max(100).optional(),
+    purpose: z.enum(['registration', 'verification', 'profile']).optional().default('registration'),
+  }),
+})
+
+export const verifyOtpSchema = z.object({
+  body: z.object({
+    email: z.string({ required_error: 'Email is required' }).trim().email('Valid email is required'),
+    otp: z
+      .string({ required_error: 'OTP is required' })
+      .trim()
+      .regex(/^\d{6}$/, 'Enter the 6-digit OTP sent to your email'),
+    purpose: z.enum(['registration', 'verification', 'profile']).optional().default('registration'),
   }),
 })
 
