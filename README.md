@@ -157,6 +157,7 @@ Open `http://localhost:5173`.
 - **External Services Required**: Live OTP emails require a valid `BREVO_API_KEY` (with your server IP authorized or API IP blocking deactivated in Brevo), and private document uploads require a configured Supabase Storage bucket (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
 - **Location Lookup Dependency**: State, district, city, and pincode suggestions rely on external public APIs (`raw.githubusercontent.com`, `api.postalpincode.in`, `nominatim.openstreetmap.org`).
 - **Payment Tracking Only**: ShiftMatch records and tracks payment statuses (`pending`, `paid`, `partially_paid`) for transparency; it does not process live financial transfers or hold funds in escrow.
+- **Manual Document Verification**: Automated document verification with DigiLocker or government portals is not included; currently, verification relies on manual administrator review and approval.
 
 ---
 
