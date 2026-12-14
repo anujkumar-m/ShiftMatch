@@ -127,6 +127,12 @@ export default function AuthPages({ mode }) {
         <h1>{config[1]}</h1>
         <p>{config[2]}</p>
 
+        {isLogin && search.get('expired') === '1' && !message && (
+          <p className="form-message" role="alert" style={{ marginBottom: '14px' }}>
+            Your session has expired. Please log in again.
+          </p>
+        )}
+
         {isLogin && (isExampleMode || import.meta.env.DEV) && (
           <div className="demo-login-box" style={{ marginBottom: '20px', padding: '14px', borderRadius: '12px', background: '#f6f8fa', border: '1px solid #e2e8f0' }}>
             <strong style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>

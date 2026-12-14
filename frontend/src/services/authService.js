@@ -95,6 +95,9 @@ export async function getSession() {
   try {
     const { data } = await api.get('/api/auth/me')
     const user = data?.data?.user || data?.user
+    if (data?.data?.session && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('shiftmatch:session-refreshed', { detail: data.data.session }))
+    }
     if (!user || typeof user !== 'object' || typeof (user.id ?? user._id) !== 'string' || !(user.id ?? user._id).trim()) {
       return null
     }

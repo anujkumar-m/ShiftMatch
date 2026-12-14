@@ -34,9 +34,18 @@ api.interceptors.response.use(
       originalRequest._retry = true
       try {
         if (!refreshPromise) {
-          refreshPromise = api.post('/api/auth/refresh').finally(() => {
-            refreshPromise = null
-          })
+          refreshPromise = api
+            .post('/api/auth/refresh')
+            .then(res => {
+              const session = res?.data?.data?.session
+              if (session) {
+                window.dispatchEvent(new CustomEvent('shiftmatch:session-refreshed', { detail: session }))
+              }
+              return res
+            })
+            .finally(() => {
+              refreshPromise = null
+            })
         }
         await refreshPromise
         return api(originalRequest)

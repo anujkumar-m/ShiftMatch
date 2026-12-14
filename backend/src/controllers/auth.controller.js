@@ -1,8 +1,21 @@
+import env from '../config/env.js'
 import HTTP_STATUS from '../constants/httpStatus.js'
 import * as authService from '../services/auth.service.js'
 import { sendSuccess } from '../utils/apiResponse.js'
 import asyncHandler from '../utils/asyncHandler.js'
 import { clearAuthCookies, COOKIE_NAMES, setAuthCookies } from '../utils/cookies.js'
+import { parseDurationToMs } from '../utils/security.js'
+
+function buildSessionMeta(accessExpMs = null) {
+  const accessTtlMs = parseDurationToMs(env.JWT_ACCESS_EXPIRES_IN, 15 * 60 * 1000)
+  const refreshTtlMs = parseDurationToMs(env.JWT_REFRESH_EXPIRES_IN, 7 * 24 * 60 * 60 * 1000)
+  return {
+    accessExpiresIn: env.JWT_ACCESS_EXPIRES_IN,
+    refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN,
+    accessExpiresAt: new Date(accessExpMs || Date.now() + accessTtlMs).toISOString(),
+    sessionExpiresAt: new Date(Date.now() + refreshTtlMs).toISOString(),
+  }
+}
 
 export const register = asyncHandler(async (req, res) => {
   const result = await authService.registerUser(req.body)
@@ -31,7 +44,7 @@ export const login = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
     message: 'Logged in successfully',
-    data: { user },
+    data: { user, session: buildSessionMeta() },
   })
 })
 
@@ -63,7 +76,7 @@ export const refresh = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
     message: 'Session refreshed successfully',
-    data: { user: result.user },
+    data: { user: result.user, session: buildSessionMeta() },
   })
 })
 
@@ -71,7 +84,27 @@ export const getMe = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,
     message: 'Authenticated user retrieved',
-    data: { user: req.user.toSafeObject() },
+    data: { user: req.user.toSafeObject(), session: buildSessionMeta(req.tokenExpMs) },
+  })
+})
+
+export const logoutAll = asyncHandler(async (req, res) => {
+  await authService.logoutAllUserSessions(req.user._id)
+  clearAuthCookies(res)
+
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Logged out from all devices successfully',
+    data: {},
+  })
+})
+
+export const getSessions = asyncHandler(async (req, res) => {
+  const sessions = await authService.listActiveUserSessions(req.user._id)
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Active sessions retrieved',
+    data: { sessions, session: buildSessionMeta(req.tokenExpMs) },
   })
 })
 

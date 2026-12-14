@@ -472,6 +472,7 @@ export function PostJobForm() {
 }
 
 export function SettingsForm() {
+  const { sessionMeta, logout, logoutAll } = useAuth()
   const [prefs, setPrefs] = useState({
     applicationUpdates: true,
     shiftReminders: true,
@@ -481,6 +482,19 @@ export function SettingsForm() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [error, setError] = useState('')
+
+  const { data: activeSessions = [] } = useSWR(
+    'auth-active-sessions',
+    async () => {
+      try {
+        const res = await api.get('/api/auth/sessions')
+        return res.data?.data?.sessions || []
+      } catch {
+        return []
+      }
+    },
+    { shouldRetryOnError: false }
+  )
 
   useEffect(() => {
     let active = true
@@ -577,6 +591,40 @@ export function SettingsForm() {
         </button>
         {saved && <span role="status">{saved}</span>}
       </div>
+
+      <FormSection
+        title="Session & JWT token expiry"
+        text="Manage your active sessions and review token expiration settings."
+      >
+        <div className="ws-detail-list" style={{ gridColumn: '1 / -1' }}>
+          <div>
+            <span>Access token lifetime</span>
+            <strong>{sessionMeta?.accessExpiresIn || '15m'}</strong>
+          </div>
+          <div>
+            <span>Session lifetime</span>
+            <strong>{sessionMeta?.refreshExpiresIn || '7d'}</strong>
+          </div>
+          {sessionMeta?.sessionExpiresAt && (
+            <div>
+              <span>Current session expires</span>
+              <strong>{new Date(sessionMeta.sessionExpiresAt).toLocaleString()}</strong>
+            </div>
+          )}
+          <div>
+            <span>Active sessions</span>
+            <strong>{activeSessions.length}</strong>
+          </div>
+        </div>
+        <div className="ws-form-actions" style={{ gridColumn: '1 / -1' }}>
+          <button type="button" className="button secondary" onClick={() => logout()}>
+            Log out this device
+          </button>
+          <button type="button" className="button secondary" onClick={() => logoutAll()}>
+            Log out all devices
+          </button>
+        </div>
+      </FormSection>
     </form>
   )
 }

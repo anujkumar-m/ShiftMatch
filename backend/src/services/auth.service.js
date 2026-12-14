@@ -225,6 +225,31 @@ export async function logoutUserSession(refreshToken) {
   )
 }
 
+export async function logoutAllUserSessions(userId) {
+  await Session.updateMany(
+    { user: userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  )
+}
+
+export async function listActiveUserSessions(userId) {
+  const sessions = await Session.find({
+    user: userId,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  })
+    .sort({ createdAt: -1 })
+    .limit(10)
+
+  return sessions.map(s => ({
+    id: String(s._id),
+    userAgent: s.userAgent || 'Unknown device',
+    ipAddress: s.ipAddress || '',
+    createdAt: s.createdAt,
+    expiresAt: s.expiresAt,
+  }))
+}
+
 export async function switchUserActiveRole({ user, activeRole }) {
   if (activeRole === ROLES.ADMIN) {
     throw new ApiError(HTTP_STATUS.FORBIDDEN, 'Administrator access cannot be switched via this endpoint')

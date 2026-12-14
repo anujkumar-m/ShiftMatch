@@ -35,7 +35,7 @@ async function resolveAuthenticatedUser(token) {
     }
   }
 
-  return user
+  return { user, tokenExpMs: decoded.exp ? decoded.exp * 1000 : null }
 }
 
 export const authenticate = asyncHandler(async (req, _res, next) => {
@@ -45,7 +45,9 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   }
 
   try {
-    req.user = await resolveAuthenticatedUser(token)
+    const { user, tokenExpMs } = await resolveAuthenticatedUser(token)
+    req.user = user
+    req.tokenExpMs = tokenExpMs
     next()
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -61,7 +63,9 @@ export const optionalAuth = asyncHandler(async (req, _res, next) => {
   }
 
   try {
-    req.user = await resolveAuthenticatedUser(token)
+    const { user, tokenExpMs } = await resolveAuthenticatedUser(token)
+    req.user = user
+    req.tokenExpMs = tokenExpMs
   } catch {
     req.user = null
   }
