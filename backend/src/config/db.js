@@ -42,7 +42,9 @@ export async function connectDB() {
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
       serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
       maxPoolSize: 10,
+      minPoolSize: 2,
     })
     return conn
   } catch (error) {
@@ -63,7 +65,6 @@ export function getDatabaseStatus() {
     configured: Boolean(env.MONGODB_URI && env.MONGODB_URI.trim()),
     status: READY_STATES[readyState] || 'unknown',
     readyState,
-    host: readyState === 1 ? mongoose.connection.host : null,
     database: readyState === 1 ? mongoose.connection.name : null,
   }
 }

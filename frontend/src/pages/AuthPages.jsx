@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useForm } from 'react-hook-form'
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { authRequest, DUMMY_ACCOUNTS } from '../services/authService'
+import { authRequest } from '../services/authService'
 import { isExampleMode } from '../services/api'
 import { getHomeRouteForRoles } from '../routes/ProtectedRoute'
 import EmailOtpVerification from '../components/EmailOtpVerification'
@@ -34,7 +34,7 @@ export default function AuthPages({ mode }) {
   const [message, setMessage] = useState('')
   const [otpToken, setOtpToken] = useState('')
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm()
-  const { login, demoLogin } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [search] = useSearchParams()
@@ -49,23 +49,6 @@ export default function AuthPages({ mode }) {
       navigate(desired, { replace: true })
     } else {
       navigate(getHomeRouteForRoles(roles), { replace: true })
-    }
-  }
-
-  async function handleDemoLogin(role) {
-    setMessage('')
-    try {
-      const account = DUMMY_ACCOUNTS.find(acc => acc.roles.includes(role))
-      const user = isExampleMode
-        ? await demoLogin(role)
-        : await login({
-            identifier: account.email,
-            password: 'Password123',
-            rememberMe: true,
-          })
-      redirectAfterAuth(user)
-    } catch (error) {
-      setMessage(safeError(error))
     }
   }
 
@@ -131,30 +114,6 @@ export default function AuthPages({ mode }) {
           <p className="form-message" role="alert" style={{ marginBottom: '14px' }}>
             Your session has expired. Please log in again.
           </p>
-        )}
-
-        {isLogin && (isExampleMode || import.meta.env.DEV) && (
-          <div className="demo-login-box" style={{ marginBottom: '20px', padding: '14px', borderRadius: '12px', background: '#f6f8fa', border: '1px solid #e2e8f0' }}>
-            <strong style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>
-              Quick Seeded Account Login
-            </strong>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-              {DUMMY_ACCOUNTS.map(account => (
-                <button
-                  key={account.id}
-                  type="button"
-                  className="button secondary"
-                  style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-                  onClick={() => handleDemoLogin(account.roles[0])}
-                >
-                  {account.label}
-                </button>
-              ))}
-            </div>
-            <small style={{ color: '#475569', display: 'block' }}>
-              Or sign in below with <code>worker@shiftmatch.demo</code>, <code>employer@shiftmatch.demo</code>, or <code>admin@shiftmatch.demo</code> (password: <code>{isExampleMode ? 'demo1234' : 'Password123'}</code>).
-            </small>
-          </div>
         )}
 
         <form onSubmit={handleSubmit(submit)} className="auth-form" noValidate>

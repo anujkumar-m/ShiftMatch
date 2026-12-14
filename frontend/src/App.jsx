@@ -1,14 +1,28 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Footer, Header, Sidebar } from './components/Marketplace'
-import { Categories, Home, InfoPage, JobDetails, Jobs } from './pages/PublicPages'
-import AuthPages from './pages/AuthPages'
-import { ChooseRole } from './pages/RolePages'
+import { Home } from './pages/PublicPages'
 import ProtectedRoute, { GuestOnlyRoute, WorkspaceProtectedRoute } from './routes/ProtectedRoute'
 import { Spinner } from './components/workspace/Skeleton'
 import { useAuth } from './context/AuthContext'
 import OnboardingGate from './components/OnboardingGate'
 
+const AuthPages = lazy(() => import('./pages/AuthPages'))
+const ChooseRole = lazy(() =>
+  import('./pages/RolePages').then(module => ({ default: module.ChooseRole }))
+)
+const InfoPage = lazy(() =>
+  import('./pages/PublicPages').then(module => ({ default: module.InfoPage }))
+)
+const Jobs = lazy(() =>
+  import('./pages/PublicPages').then(module => ({ default: module.Jobs }))
+)
+const JobDetails = lazy(() =>
+  import('./pages/PublicPages').then(module => ({ default: module.JobDetails }))
+)
+const Categories = lazy(() =>
+  import('./pages/PublicPages').then(module => ({ default: module.Categories }))
+)
 const Workspace = lazy(() =>
   import('./pages/AccountPages').then(module => ({ default: module.Workspace }))
 )
