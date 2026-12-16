@@ -175,6 +175,17 @@ Open `http://localhost:5173`.
 - **Live Application**: [https://shiftmatch-hub.vercel.app](https://shiftmatch-hub.vercel.app)
 - **Repository**: [https://github.com/anujkumar-m/ShiftMatch.git](https://github.com/anujkumar-m/ShiftMatch.git)
 
+### Sample Login Credentials
+
+Password for all accounts: `Password123`
+
+| Role | Email | Name |
+| --- | --- | --- |
+| Worker | `worker@shiftmatch.demo` | Aarav Sharma |
+| Employer | `employer@shiftmatch.demo` | The Daily Table |
+| Worker + Employer | `both@shiftmatch.demo` | Riya Patel |
+| Admin | `admin@shiftmatch.demo` | ShiftMatch Admin |
+
 ### 1. Landing Page
 ![ShiftMatch Landing Page](./screenshots/01-landing-page.png)
 
